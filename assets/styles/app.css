@@ -4147,162 +4147,83 @@ body.oling-body:not(.admin) .list-group-item-action:focus {
   font-size: 0.85rem;
 }
 
+/* A light, bounded panel remains distinguishable from the dark site. */
 .oling-cookie-banner {
   position: fixed;
-  left: 1.5rem;
-  right: 1.5rem;
-  bottom: 1.5rem;
+  inset: auto 1.5rem 1.5rem;
   z-index: 1200;
-  background: rgba(8, 12, 18, 0.96);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
-  padding: 1.1rem 1.4rem;
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4);
+  max-height: calc(100vh - 3rem);
+  max-height: calc(100dvh - 3rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: #24384b;
+  background: #f8fafc;
+  border: 1px solid #a9bdcf;
+  border-top: 4px solid #086a99;
+  border-radius: 14px;
+  padding: 1.25rem 1.5rem;
+  box-shadow: 0 12px 48px rgba(0, 0, 0, .35);
   display: none;
 }
-
-.oling-cookie-banner.is-visible {
-  display: block;
+.oling-cookie-banner.is-visible { display: block; }
+.oling-cookie-banner__content { display: flex; flex-direction: column; gap: 1rem; }
+.oling-cookie-banner__text strong { display: block; color: #122b40; font-size: 1.15rem; margin-bottom: .4rem; }
+.oling-cookie-banner__text p { margin: 0; font-size: .95rem; line-height: 1.55; }
+.oling-cookie-banner .oling-cookie-policy { display: inline-block; margin-top: .4rem; }
+.oling-cookie-banner a { color: #075b88 !important; text-decoration: underline; }
+.oling-cookie-banner__actions { display: flex; flex-wrap: wrap; gap: .6rem; flex-shrink: 0; }
+/* Accept and reject deliberately share the exact same visual treatment. */
+#cookie-banner .btn.oling-cookie-decision,
+#cookie-banner .btn.oling-cookie-customize {
+  min-height: 44px;
+  padding: .7rem 1rem;
+  border: 1px solid #516b80 !important;
+  border-radius: 8px !important;
+  color: #16364e !important;
+  background: #fff !important;
+  font-size: .85rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  box-shadow: none;
 }
-
-.oling-cookie-banner__content {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+#cookie-banner .btn:hover { background: #e3edf5 !important; border-color: #075b88; }
+#cookie-banner :focus-visible { outline: 3px solid #086a99; outline-offset: 3px; }
+.oling-cookie-banner__details { margin-top: 1rem; display: none; }
+.oling-cookie-banner.is-details-open .oling-cookie-banner__details { display: block; }
+.oling-cookie-details { border-top: 1px solid #c7d5e1; padding-top: 1rem; display: grid; gap: 1rem; }
+.oling-cookie-banner .oling-cookie-details__block h3 { color: #122b40 !important; font-size: 1rem; margin: 0 0 .75rem; }
+.oling-cookie-details__note { margin: 0; font-size: .9rem; }
+.oling-cookie-choice { display: flex; flex-wrap: wrap; gap: .75rem 2rem; font-size: .9rem; }
+.oling-cookie-choice__label { display: inline-flex; align-items: center; gap: .6rem; cursor: pointer; }
+.oling-cookie-choice__label input { width: 1.25rem; height: 1.25rem; flex-shrink: 0; accent-color: #086a99; }
+.oling-cookie-details__actions { display: flex; justify-content: flex-end; }
+.oling-cookie-inventory { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 1rem; font-size: .9rem; line-height: 1.6; }
+.oling-cookie-inventory p, .oling-cookie-inventory dl { margin: 0; }
+.oling-cookie-inventory dt { margin-top: .75rem; }
+.oling-cookie-inventory dd { margin: .25rem 0 0; }
+.oling-cookie-inventory code { color: inherit; font-size: .9em; overflow-wrap: anywhere; }
+.oling-cookie-inventory-policy { margin-top: 2rem; padding-top: 2rem; border-top: 1px solid #cad5df; scroll-margin-top: 7rem; }
+.oling-cookie-inventory-policy > .btn { margin-top: 1rem; }
+@media (min-width: 1200px) {
+  .oling-cookie-banner__content { flex-direction: row; align-items: center; justify-content: space-between; }
+  .oling-cookie-banner__text { max-width: 58%; }
+  .oling-cookie-inventory { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem 2rem; }
+  .oling-cookie-inventory > p { grid-column: 1 / -1; }
 }
-
-.oling-cookie-banner__text strong {
-  display: block;
-  color: #ffffff;
-  font-size: 1rem;
-  margin-bottom: 0.35rem;
-}
-
-.oling-cookie-banner__text p {
-  margin: 0;
-  color: rgba(226, 232, 240, 0.8);
-  font-size: 0.95rem;
-}
-
-.oling-cookie-banner__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-.oling-cookie-banner__details {
-  margin-top: 1rem;
-  display: none;
-}
-
-.oling-cookie-banner.is-details-open .oling-cookie-banner__details {
-  display: block;
-}
-
-.oling-cookie-details {
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  padding-top: 0.85rem;
-  display: grid;
-  gap: 1rem;
-}
-
-.oling-cookie-details__block h4 {
-  margin: 0 0 0.5rem;
-  font-size: 0.95rem;
-  color: #ffffff;
-}
-
-.oling-cookie-details__block ul {
-  margin: 0;
-  padding-left: 1.1rem;
-  color: rgba(226, 232, 240, 0.85);
-  font-size: 0.9rem;
-}
-
-.oling-cookie-details__block li + li {
-  margin-top: 0.35rem;
-}
-
-.oling-cookie-details__note {
-  margin: 0.5rem 0 0;
-  font-size: 0.85rem;
-  color: rgba(226, 232, 240, 0.65);
-}
-
-.oling-cookie-choice {
-  margin-bottom: 0.5rem;
-}
-
-.oling-cookie-choice__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: rgba(226, 232, 240, 0.9);
-  font-size: 0.9rem;
-}
-
-.oling-cookie-choice__label input {
-  accent-color: #0093dc;
-}
-
-.oling-cookie-details__actions {
-  display: flex;
-  justify-content: flex-end;
-}
-
 @media (max-width: 767px) {
-  body.has-open-chat-widget .oling-cookie-banner {
-    left: 0.6rem;
-    right: 0.6rem;
-    bottom: 0.6rem;
-    padding: 0.7rem 0.8rem 0.8rem;
-    border-radius: 16px;
-    background: rgba(8, 12, 18, 0.98);
-    box-shadow: 0 18px 34px rgba(0, 0, 0, 0.34);
-  }
-
-  body.has-open-chat-widget .oling-cookie-banner__content {
-    gap: 0.55rem;
-  }
-
-  body.has-open-chat-widget .oling-cookie-banner__text strong {
-    margin-bottom: 0;
-    font-size: 0.88rem;
-    letter-spacing: 0.01em;
-  }
-
-  body.has-open-chat-widget .oling-cookie-banner__text p,
-  body.has-open-chat-widget .oling-cookie-banner__details,
-  body.has-open-chat-widget .oling-cookie-banner__actions .js-cookie-details {
-    display: none !important;
-  }
-
-  body.has-open-chat-widget .oling-cookie-banner__actions {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 0.55rem;
-  }
-
-  body.has-open-chat-widget .oling-cookie-banner__actions .btn {
-    min-height: 2.7rem;
-    width: 100%;
-    padding: 0.72rem 0.8rem;
-    font-size: 0.82rem;
-    white-space: nowrap;
-  }
+  .oling-cookie-banner { inset: auto .65rem max(.65rem, env(safe-area-inset-bottom)); max-height: calc(100dvh - 1.3rem); padding: 1rem; }
+  .oling-cookie-banner__actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .oling-cookie-banner__actions .js-cookie-details { grid-column: 1 / -1; }
+  #cookie-banner .oling-cookie-banner__actions .btn { padding: .65rem .5rem; }
 }
+@media print { .oling-cookie-banner { display: none !important; } }
 
-@media (min-width: 768px) {
-  .oling-cookie-banner__content {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .oling-cookie-banner__text {
-    max-width: 58%;
-  }
-}
+#cookie-banner .btn::after { content: none; display: none; }
+#cookie-banner .btn { min-width: 0; white-space: normal; line-height: 1.35; }
+#cookie-banner p, #cookie-banner a { font-size: .92rem; line-height: 1.55; hyphens: none; }
+#cookie-banner .oling-cookie-details { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+#cookie-banner .oling-cookie-choice__label { min-width: 0; }
 
 .admin-cropper {
   margin-top: 0.75rem;
@@ -10850,11 +10771,12 @@ body.oling-body:not(.admin) .alert.alert-info a {
   font-weight: 700;
 }
 
-.oling-cookie-banner__text p,
-.oling-cookie-details__block ul,
-.oling-cookie-details__note,
-.oling-cookie-choice__label {
-  color: rgba(237, 244, 251, 0.86) !important;
+.oling-cookie-banner p,
+.oling-cookie-banner dt,
+.oling-cookie-banner dd,
+.oling-cookie-banner .oling-cookie-choice,
+.oling-cookie-banner .oling-cookie-choice__label {
+  color: #24384b !important;
 }
 
 .oling-shell-hero .btn.btn-outline-primary,

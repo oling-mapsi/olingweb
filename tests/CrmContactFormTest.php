@@ -56,7 +56,7 @@ final class CrmContactFormTest extends WebTestCase
         $client->getCookieJar()->set(new \Symfony\Component\BrowserKit\Cookie($session->getName(), $session->getId()));
         $payload = [
             '_token' => 'fixture-contact-token',
-            'submissionId' => 'submission-crm-contact-1234',
+            'contactSubmissionId' => str_repeat('b', 32),
             'website' => '',
             'contactFirstName' => 'Camille',
             'contactLastName' => 'Test',

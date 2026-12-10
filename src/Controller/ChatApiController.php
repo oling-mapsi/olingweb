@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use App\Service\Analytics\CookieConsent;
+
 use App\Entity\ChatConversation;
 use App\Service\Chat\AiConsultantContentProvider;
 use App\Service\Chat\ChatConversationManager;
@@ -21,7 +23,6 @@ use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\Annotation\Route;
 use App\Service\Analytics\AnalyticsConversionAttributionService;
-use App\Service\Analytics\CookieConsent;
 
 #[Route('/api/chat', name: 'api_chat_')]
 class ChatApiController extends AbstractController
@@ -153,6 +154,9 @@ class ChatApiController extends AbstractController
     ): JsonResponse {
         $this->assertCsrf($request);
         $conversation = $this->requireConversation($token, $conversationManager);
+        if (!\App\Service\QualificationContext::allowsErp($conversation->getSourcePath())) {
+            return $this->json(['success' => false, 'message' => 'Questionnaire indisponible pour ce parcours.'], Response::HTTP_FORBIDDEN);
+        }
         $payload = $this->decodePayload($request);
 
         if (!$rateLimitGuard->isAccepted($request)) {

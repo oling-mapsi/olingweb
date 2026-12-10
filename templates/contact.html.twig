@@ -29,6 +29,9 @@
             </ul>
           {% endif %}
 
+          {% if app.request.locale == 'fr' %}
+          <p>Votre demande peut concerner un projet ERP, CRM, GMAO ou SI Finance, la facturation électronique, une DSI externalisée, un programme IA, le pilotage QSE, les systèmes ISO, le RGPD et le DPO, la cybersécurité ou un PCA/PRA.</p>
+          {% endif %}
           <div class="oling-surface oling-surface--light mt-4">
             <h3>{{ page.presenceSection.title }}</h3>
             <p>{{ page.presenceSection.text }}</p>
@@ -61,7 +64,6 @@
 
           <form id="contact-form" class="oling-contact-form">
             <input type="hidden" name="_token" value="{{ csrf_token('contact_form') }}">
-            <input type="hidden" name="submissionId">
             <div class="oling-contact-form__website" aria-hidden="true">
               <label for="contactWebsite">Site internet</label>
               <input type="text" name="website" id="contactWebsite" tabindex="-1" autocomplete="off" aria-hidden="true">

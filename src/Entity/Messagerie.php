@@ -37,11 +37,22 @@ class Messagerie
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $consentAt = null;
 
-    #[ORM\Column(length: 64, unique: true, nullable: true)]
+    #[ORM\Column(length: 32, nullable: true, unique: true)]
     private ?string $submissionId = null;
 
-    #[ORM\Column(nullable: true)]
-    private ?\DateTimeImmutable $emailSentAt = null;
+    #[ORM\Column(length: 16, options: ['default' => 'unknown'])]
+    private string $notificationStatus = 'pending';
+
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $attribution = null;
+
+    public function getAttribution(): ?array { return $this->attribution; }
+    public function setAttribution(array $attribution): self { $this->attribution = $attribution; return $this; }
+
+    public function getSubmissionId(): ?string { return $this->submissionId; }
+    public function setSubmissionId(string $id): self { $this->submissionId = $id; return $this; }
+    public function getNotificationStatus(): string { return $this->notificationStatus; }
+    public function setNotificationStatus(string $status): self { $this->notificationStatus = $status; return $this; }
 
     public function getId(): ?int
     {
@@ -122,30 +133,6 @@ class Messagerie
     public function setConsentAt(?\DateTimeImmutable $consentAt): static
     {
         $this->consentAt = $consentAt;
-
-        return $this;
-    }
-
-    public function getSubmissionId(): ?string
-    {
-        return $this->submissionId;
-    }
-
-    public function setSubmissionId(string $submissionId): static
-    {
-        $this->submissionId = $submissionId;
-
-        return $this;
-    }
-
-    public function getEmailSentAt(): ?\DateTimeImmutable
-    {
-        return $this->emailSentAt;
-    }
-
-    public function setEmailSentAt(?\DateTimeImmutable $emailSentAt): static
-    {
-        $this->emailSentAt = $emailSentAt;
 
         return $this;
     }

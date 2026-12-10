@@ -284,6 +284,11 @@ const initChatWidget = () => {
     CHAT_I18N = {};
   }
 
+  const pageContext = root.dataset.qualificationContext || 'contact';
+  const sourcePath = root.dataset.sourcePath || window.location.pathname;
+  const sourceUrl = window.location.origin + sourcePath;
+  const erpAllowed = Boolean(root.dataset.erpQuestionnaireUrlTemplate);
+
   const launcher = root.querySelector('.oling-chat-widget__launcher');
   const panel = root.querySelector('.oling-chat-widget__panel');
   const body = root.querySelector('.oling-chat-widget__body');
@@ -310,9 +315,13 @@ const initChatWidget = () => {
   const maxComposerRows = 5;
   const mobileBreakpoint = window.matchMedia('(max-width: 767px)');
 
+  [CHAT_STORAGE_KEY, CHAT_OPEN_STATE_KEY, CHAT_STORAGE_VERSION_KEY].forEach(key => {
+    try { window.localStorage.removeItem(key); } catch (_) {}
+  });
+
   const state = {
-    token: window.localStorage.getItem(CHAT_STORAGE_KEY),
-    open: window.localStorage.getItem(CHAT_OPEN_STATE_KEY) === 'open',
+    token: window.sessionStorage.getItem(CHAT_STORAGE_KEY),
+    open: window.sessionStorage.getItem(CHAT_OPEN_STATE_KEY) === 'open',
     loading: false,
     conversation: null,
     typing: false,
@@ -325,15 +334,9 @@ const initChatWidget = () => {
   };
 
   const trackChatEvent = (name, details = {}) => {
+    if (!window.olingAnalytics?.hasConsent?.()) return;
+    details = { ...details, demand_cluster: pageContext };
     try {
-      window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push({
-        event: `oling_chat_${name}`,
-        status: details.status || undefined,
-        messageType: details.messageType || undefined,
-        primaryNeed: details.primaryNeed || undefined,
-        commercialIntent: details.commercialIntent || undefined,
-      });
       document.dispatchEvent(new CustomEvent('oling:chat-analytics', {
         detail: { name, parameters: details },
       }));
@@ -342,10 +345,9 @@ const initChatWidget = () => {
     }
   };
 
-  const storageVersion = root.dataset.storageVersion || '1';
-  if (window.localStorage.getItem(CHAT_STORAGE_VERSION_KEY) !== storageVersion) {
-    window.localStorage.removeItem(CHAT_STORAGE_KEY);
-    window.localStorage.setItem(CHAT_STORAGE_VERSION_KEY, storageVersion);
+  const storageVersion = `${root.dataset.storageVersion || '1'}:${sourcePath}`;
+  if (window.sessionStorage.getItem(CHAT_STORAGE_VERSION_KEY) !== storageVersion) {
+    window.sessionStorage.removeItem(CHAT_STORAGE_KEY);
     state.token = null;
   }
 
@@ -363,7 +365,8 @@ const initChatWidget = () => {
   const setOpen = (open) => {
     const wasOpen = state.open;
     state.open = open;
-    window.localStorage.setItem(CHAT_OPEN_STATE_KEY, open ? 'open' : 'closed');
+    window.sessionStorage.setItem(CHAT_OPEN_STATE_KEY, open ? 'open' : 'closed');
+    window.sessionStorage.setItem(CHAT_STORAGE_VERSION_KEY, storageVersion);
     root.classList.toggle('is-open', open);
     root.classList.toggle('is-closed', !open);
     document.body.classList.toggle('has-open-chat-widget', open);
@@ -599,7 +602,7 @@ const initChatWidget = () => {
     });
 
     const payload = await parseJson(response);
-    if (!response.ok) {
+    if (!response.ok || payload.success === false) {
       throw new Error(payload.message || (CHAT_I18N.genericError || 'Une erreur est survenue.'));
     }
 
@@ -669,8 +672,8 @@ const initChatWidget = () => {
     const payload = await request(root.dataset.createUrl, {
       method: 'POST',
       body: JSON.stringify({
-        sourcePath: window.location.pathname,
-        sourceUrl: `${window.location.origin}${window.location.pathname}`,
+        sourcePath,
+        sourceUrl,
         referrer: safeReferrer(),
         locale: document.documentElement.lang || 'fr',
         analyticsSessionId: window.olingAnalytics?.sessionId?.() || null,
@@ -678,7 +681,7 @@ const initChatWidget = () => {
     });
 
     state.token = payload.token;
-    window.localStorage.setItem(CHAT_STORAGE_KEY, payload.token);
+    window.sessionStorage.setItem(CHAT_STORAGE_KEY, payload.token);
     setSummary('');
     renderConversation(payload);
   };
@@ -691,7 +694,7 @@ const initChatWidget = () => {
       renderConversation(payload);
       return true;
     } catch (error) {
-      window.localStorage.removeItem(CHAT_STORAGE_KEY);
+      window.sessionStorage.removeItem(CHAT_STORAGE_KEY);
       state.token = null;
       return false;
     }
@@ -718,6 +721,9 @@ const initChatWidget = () => {
     if (latestScoping?.content) {
       visitorMessages.push(latestScoping.content);
     }
+    if (!visitorMessages.length && root.dataset.qualificationPrefill) {
+      visitorMessages.push(root.dataset.qualificationPrefill);
+    }
     if (!visitorMessages.length) {
       if (state.lastProjectContext) {
         visitorMessages.push(state.lastProjectContext);
@@ -734,7 +740,7 @@ const initChatWidget = () => {
 
     const qualification = state.conversation.qualification || {};
     const label = (value, fallback = 'à compléter') => value || fallback;
-    const sourceUrl = window.location.href;
+    const sourceUrl = window.location.origin + sourcePath;
     const contextText = visitorMessages.join(' / ').trim();
     const normalizedContext = contextText.toLowerCase();
     const projectContextLines = [];
@@ -748,7 +754,7 @@ const initChatWidget = () => {
         projectContextLines.push('Secteur : société de gestion d’actifs financiers');
       }
     }
-    if (normalizedContext.includes('erp') && (normalizedContext.includes('proposition') || normalizedContext.includes('methodologie') || normalizedContext.includes('méthodologie') || normalizedContext.includes('livrables') || normalizedContext.includes('cout') || normalizedContext.includes('coût'))) {
+    if (erpAllowed && normalizedContext.includes('erp') && (normalizedContext.includes('proposition') || normalizedContext.includes('methodologie') || normalizedContext.includes('méthodologie') || normalizedContext.includes('livrables') || normalizedContext.includes('cout') || normalizedContext.includes('coût'))) {
       projectContextLines.push('Objet : Demande de proposition — AMOA ERP industriel');
       if (normalizedContext.includes('pme') || normalizedContext.includes('40 utilisateur')) {
         projectContextLines.push('Contexte : PME industrielle, environ 40 utilisateurs ERP');
@@ -844,8 +850,8 @@ const initChatWidget = () => {
       method: 'POST',
       body: JSON.stringify({
         content,
-        sourcePath: window.location.pathname,
-        sourceUrl: window.location.href,
+        sourcePath,
+        sourceUrl,
       }),
     });
 
@@ -908,7 +914,7 @@ const initChatWidget = () => {
   };
 
   const openErpQuestionnaire = async () => {
-    if (state.loading) return;
+    if (!erpAllowed || state.loading) return;
     if (!state.diagnosticStartedTracked) {
       state.diagnosticStartedTracked = true;
       trackChatEvent('diagnostic_started', {
@@ -931,7 +937,7 @@ const initChatWidget = () => {
   };
 
   const submitErpQuestionnaire = async () => {
-    if (!state.token || !erpForm) return;
+    if (!erpAllowed || !state.token || !erpForm) return;
     const payload = await request(erpQuestionnaireUrl(state.token), {
       method: 'POST',
       body: JSON.stringify({
@@ -940,6 +946,7 @@ const initChatWidget = () => {
         conversionPage: window.location.pathname,
       }),
     });
+    if (payload.success !== true) throw new Error(CHAT_I18N.errorSubmitErp || CHAT_I18N.genericError);
     const tracking = { demandCluster: 'erp', conversionChannel: 'questionnaire', requestType: 'diagnostic' };
     trackChatEvent('erp_questionnaire_confirmed', tracking);
     trackChatEvent('diagnostic_completed', tracking);
@@ -960,7 +967,7 @@ const initChatWidget = () => {
   };
 
   const resetConversation = async () => {
-    window.localStorage.removeItem(CHAT_STORAGE_KEY);
+    window.sessionStorage.removeItem(CHAT_STORAGE_KEY);
     state.token = null;
     state.conversation = null;
     setError('');
@@ -1006,6 +1013,9 @@ const initChatWidget = () => {
       body: JSON.stringify(payload),
     });
 
+    if (response.success !== true || response.crm_status === 'pending') {
+      throw new Error(response.message || CHAT_I18N.genericError);
+    }
     const tracking = {
       primaryNeed: state.conversation?.qualification?.primary_need,
       commercialIntent: state.conversation?.qualification?.commercial_intent,

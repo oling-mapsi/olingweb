@@ -24,8 +24,8 @@ final class ContactReceiptSubscriber implements EventSubscriberInterface
             if ($route==='send_mail') {
                 if (empty($receipt['persisted']) || empty($receipt['submission_id'])) { return; }
                 $m=$this->db->fetchAssociative('SELECT * FROM messagerie WHERE submission_id=?',[$receipt['submission_id']]); if (!$m) { return; }
-                $attribution=[]; foreach($r->request->all() as $key=>$value) { if (str_starts_with($key,'demand') && is_scalar($value)) { $attribution[$key]=mb_substr(strip_tags((string)$value),0,1000); } }
-                $payload=FormQueue::olingPayload($m,$attribution);
+                // Replays must retain the original saved attribution, never replacement POST values.
+                $payload=FormQueue::olingPayload($m);
             } else {
                 // Read validated, persisted data only; never trust a request/response contact payload.
                 $lead=$this->db->fetchAssociative("SELECT l.*,c.source_path,c.source_url FROM chat_lead l JOIN chat_conversation c ON c.id=l.conversation_id WHERE c.public_token=? AND l.rgpd_consent=1 AND c.submitted_at IS NOT NULL",[$r->attributes->get('token')]);
@@ -35,6 +35,12 @@ final class ContactReceiptSubscriber implements EventSubscriberInterface
             $result=$this->queue->enqueue($payload);
             $receipt['crm_status']=!empty($result['pending'])?'pending':(!empty($result['deleted'])?'ignored':'delivered');
         } catch (\Throwable) { $receipt['crm_status']='pending'; $this->logger->error('crm_form_delivery_pending',['channel'=>$route]); }
+        if (($receipt['crm_status'] ?? '') === 'pending') {
+            $receipt['success'] = false;
+            $receipt['persisted'] = true;
+            $receipt['message'] = 'Votre demande est enregistrée. Sa transmission est temporairement en attente et sera réessayée automatiquement.';
+            $response->setStatusCode(202);
+        }
         $response->setData($receipt);
     }
 }

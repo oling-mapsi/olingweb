@@ -19,12 +19,22 @@ final class Version20261210110000 extends AbstractMigration
     {
         $messages = $schema->getTable('messagerie');
         if (!$messages->hasColumn('submission_id')) {
-            $messages->addColumn('submission_id', Types::STRING, ['length' => 64, 'notnull' => false]);
+            $messages->addColumn('submission_id', Types::STRING, ['length' => 32, 'notnull' => false]);
         }
-        if (!$messages->hasColumn('email_sent_at')) {
-            $messages->addColumn('email_sent_at', Types::DATETIME_IMMUTABLE, ['notnull' => false]);
+        if (!$messages->hasColumn('notification_status')) {
+            $messages->addColumn('notification_status', Types::STRING, ['length' => 16, 'default' => 'unknown']);
         }
-        if (!$messages->hasIndex('uniq_messagerie_submission_id')) {
+        if (!$messages->hasColumn('attribution')) {
+            $messages->addColumn('attribution', Types::JSON, ['notnull' => false]);
+        }
+        $hasSubmissionUniqueIndex = false;
+        foreach ($messages->getIndexes() as $index) {
+            if ($index->isUnique() && array_map('strtolower', $index->getColumns()) === ['submission_id']) {
+                $hasSubmissionUniqueIndex = true;
+                break;
+            }
+        }
+        if (!$hasSubmissionUniqueIndex) {
             $messages->addUniqueIndex(['submission_id'], 'uniq_messagerie_submission_id');
         }
 
@@ -36,16 +46,6 @@ final class Version20261210110000 extends AbstractMigration
 
     public function down(Schema $schema): void
     {
-        $messages = $schema->getTable('messagerie');
-        if ($messages->hasIndex('uniq_messagerie_submission_id')) {
-            $messages->dropIndex('uniq_messagerie_submission_id');
-        }
-        if ($messages->hasColumn('submission_id')) {
-            $messages->dropColumn('submission_id');
-        }
-        if ($messages->hasColumn('email_sent_at')) {
-            $messages->dropColumn('email_sent_at');
-        }
         $events = $schema->getTable('analytics_event');
         if ($events->hasColumn('event_context')) {
             $events->dropColumn('event_context');

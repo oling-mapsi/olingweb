@@ -76,7 +76,7 @@ class BackfillLandingNarrativesCommand extends Command
             $existing = $structuredData['landingNarrative'] ?? null;
             $incoming = $row['narrative'];
 
-            if ($existing === $incoming) {
+            if ($this->canonicalJson($existing) === $this->canonicalJson($incoming)) {
                 ++$summary['unchanged'];
                 $report[] = [$slug, 'YES', 'YES', 'YES', 'UNCHANGED'];
                 continue;
@@ -142,5 +142,24 @@ class BackfillLandingNarrativesCommand extends Command
         }
 
         return $decoded;
+    }
+
+    private function canonicalJson(mixed $value): string
+    {
+        return json_encode($this->sortRecursively($value), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    private function sortRecursively(mixed $value): mixed
+    {
+        if (!is_array($value)) {
+            return $value;
+        }
+        foreach ($value as $key => $item) {
+            $value[$key] = $this->sortRecursively($item);
+        }
+        if (!array_is_list($value)) {
+            ksort($value);
+        }
+        return $value;
     }
 }

@@ -18,10 +18,17 @@ class ServiceNarrativeSourceTest extends TestCase
 
         $erp = json_encode($narratives['business-apps/erp'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         self::assertStringContainsString('AMOA ERP', $erp);
-        self::assertStringContainsString('cabinet de conseil ERP', $erp);
+        self::assertStringContainsString('Cabinet AMOA ERP', $erp);
         self::assertStringContainsString('cahier des charges', $erp);
         self::assertStringContainsString('/erp-progiciel', $erp);
         self::assertStringContainsString('/facturation-electronique-amoa', $erp);
+        self::assertStringContainsString('Centre de Gestion 971', $erp);
+        self::assertSame('Pourquoi une AMOA ERP indépendante ?', $narratives['business-apps/erp']['citablePassages'][0]['title']);
+        self::assertArrayHasKey('text', $narratives['business-apps/erp']['citablePassages'][0]);
+
+        $amoaMetier = $narratives['consulting/assistance-a-maitrise-douvrage'];
+        self::assertStringContainsString('AMOA métier', $amoaMetier['metaTitle']);
+        self::assertStringContainsString('/business-apps/erp', json_encode($amoaMetier, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
 
         $rgpd = json_encode($narratives['expertises-audit/rgpd'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         self::assertStringContainsString('DPO externalisé', $rgpd);

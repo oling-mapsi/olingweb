@@ -78,22 +78,21 @@
         },
         "business-apps/erp": {
             "metaTitle": "AMOA ERP : cadrage, choix et pilotage de projet ERP | OLING",
-            "metaDescription": "Cabinet de conseil ERP indépendant : AMOA ERP, cadrage, choix ERP, cahier des charges, reprise de données, intégrateur, recette et déploiement.",
-            "eyebrow": "Cabinet AMOA ERP independant",
+            "metaDescription": "AMOA ERP indépendante : diagnostic, cahier des charges, choix du progiciel, pilotage intégrateur, reprise, interfaces, recette et déploiement.",
+            "eyebrow": "Cabinet AMOA ERP indépendant",
             "headline": "AMOA ERP : cadrage, choix et pilotage de votre projet ERP",
-            "intro": "OLING accompagne les directions métier, DSI et sponsors de projet comme cabinet de conseil ERP indépendant pour cadrer, choisir et piloter un projet ERP, depuis l'expression des besoins jusqu'a la reprise de données, la recette, la migration et le déploiement.",
-            "promise": "OLING n'est ni editeur, ni revendeur, ni integrateur ERP. Le cabinet intervient en AMOA pour structurer les decisions, tenir la gouvernance projet, objectiver les choix et securiser l'execution.",
+            "intro": "OLING accompagne les directions métier, DSI et sponsors de PME, ETI et organisations publiques comme cabinet AMOA ERP indépendant, du diagnostic et du choix du progiciel jusqu’à la reprise, la recette, la migration et le déploiement.",
+            "promise": "OLING n’est ni éditeur, ni revendeur, ni intégrateur ERP. Le cabinet représente la maîtrise d’ouvrage, objectivise le choix de la solution et tient la gouvernance face aux fournisseurs.",
             "outcomes": [
-                "Cadrage ERP plus clair et decisions mieux arbitrees",
-                "Choix de solution et pilotage integrateur objectivés",
-                "Recette, migration et adoption mieux maitrisées"
+                "Périmètre, risques et décisions mieux arbitrés",
+                "Choix de solution et pilotage intégrateur objectivés",
+                "Reprise, recette, bascule et adoption mieux maîtrisées"
             ],
             "focus": [
-                "Cadrage strategique et diagnostic de l'existant",
-                "Expression des besoins, processus et cahier des charges",
-                "Aide au choix ERP, consultation éditeurs et intégrateurs, comparaison des solutions",
-                "Arbitrage entre ERP generaliste et progiciel metier selon le perimetre fonctionnel",
-                "Pilotage intégrateur, recette, reprise de données, déploiement et conduite du changement"
+                "Diagnostic de l’existant, trajectoire et périmètre fonctionnel.",
+                "Processus, exigences, données, interfaces et cahier des charges.",
+                "Consultation, scénarios de démonstration et matrice de choix ERP.",
+                "Pilotage intégrateur, reprise, recette, bascule et conduite du changement."
             ],
             "missionPhases": [
                 "Cadrage du projet ERP, objectifs, perimetre, priorites et gouvernance",
@@ -110,24 +109,24 @@
             "citablePassagesTitle": "Réponses courtes sur l’AMOA ERP",
             "citablePassages": [
                 {
-                    "question": "Pourquoi une AMOA ERP indépendante ?",
-                    "answer": "L’AMOA représente les intérêts du commanditaire, structure les décisions et contrôle l’exécution sans dépendre de l’éditeur ou de l’intégrateur."
+                    "title": "Pourquoi une AMOA ERP indépendante ?",
+                    "text": "Une AMOA ERP indépendante représente les intérêts du commanditaire, organise les arbitrages et contrôle l’exécution sans dépendre de l’éditeur, du revendeur ou de l’intégrateur retenu."
                 },
                 {
-                    "question": "Comment choisir entre ERP et progiciel métier ?",
-                    "answer": "Le choix dépend du périmètre fonctionnel, des processus différenciants, des interfaces, des données à reprendre et de la capacité à maintenir la solution."
+                    "title": "Comment choisir entre ERP et progiciel métier ?",
+                    "text": "Le choix dépend du périmètre fonctionnel, des processus différenciants, des interfaces, des données à reprendre, du coût complet et de la capacité de l’organisation à maintenir et adopter la solution."
                 },
                 {
-                    "question": "Que couvre un choix de solution ?",
-                    "answer": "Le cadrage couvre les besoins, le cahier des charges, la consultation, la comparaison des offres, les démonstrations et la matrice de décision."
+                    "title": "Que couvre un choix de solution ERP ?",
+                    "text": "Le cadrage couvre les besoins, le cahier des charges, la consultation, les démonstrations sur scénarios métier, la comparaison des offres, les risques et la matrice de décision."
                 },
                 {
-                    "question": "Comment sécuriser les données et interfaces ?",
-                    "answer": "Le projet doit inventorier les données, définir les règles de reprise, qualifier les interfaces, tester les flux et organiser les contrôles de recette."
+                    "title": "Comment sécuriser les données et interfaces ?",
+                    "text": "Le projet doit inventorier les données, définir les règles de reprise, qualifier les interfaces, tester les flux, documenter les rejets et organiser les contrôles avant la bascule."
                 },
                 {
-                    "question": "Jusqu’où intervient OLING ?",
-                    "answer": "OLING peut piloter le projet depuis le cadrage et la sélection jusqu’à la recette, la mise en production et l’hypercare."
+                    "title": "La mission couvre-t-elle seulement le choix ?",
+                    "text": "La mission peut cibler le choix ERP ou se prolonger en AMOA de déploiement : gouvernance, conception, données, interfaces, recette, bascule, adoption et stabilisation."
                 }
             ],
             "projectContexts": [
@@ -142,28 +141,39 @@
                 "Equipes finance, achats, supply chain, production et maintenance",
                 "Sponsors de projet ayant besoin d'un tiers independant pour arbitrer et piloter l'execution"
             ],
-            "anonymousProofsTitle": "Missions anonymisees associees",
-            "anonymousProofsIntro": "Deux contextes ERP anonymises, sans nom client ni resultat non documente.",
+            "anonymousProofsTitle": "Références ERP publiées",
+            "anonymousProofsIntro": "Des missions déjà documentées sur le site OLING, limitées au périmètre publiable.",
             "anonymousProofs": [
                 {
-                    "label": "Operateur public de l'eau",
-                    "sector": "Eau et assainissement",
-                    "mission": "AMOA ERP autour de la gestion des interventions et des echanges avec les SI metier.",
+                    "label": "Acteur privé de l’agroalimentaire",
+                    "sector": "Agroalimentaire",
+                    "mission": "AMOA ERP Proginov couvrant la production, la vente et la finance.",
                     "perimeter": [
-                        "ERP",
-                        "gestion des interventions",
-                        "interfaces SI metier"
+                        "Proginov",
+                        "production",
+                        "vente",
+                        "finance"
                     ]
                 },
                 {
-                    "label": "Groupe industriel",
-                    "sector": "Industrie",
-                    "mission": "AMOA ERP Divalto Infinity, gouvernance SI, interim DSI et PMO.",
+                    "label": "Entreprise de négoce d’équipements professionnels",
+                    "sector": "Commerce et distribution",
+                    "mission": "DSI déléguée et AMOA ERP Divalto pour sécuriser le paramétrage, la gouvernance et les habilitations.",
                     "perimeter": [
                         "Divalto Infinity",
-                        "gouvernance SI",
-                        "interim DSI",
-                        "PMO"
+                        "conception fonctionnelle",
+                        "gouvernance",
+                        "coordination intégrateur"
+                    ]
+                },
+                {
+                    "label": "Centre de Gestion 971",
+                    "sector": "Secteur public",
+                    "mission": "AMO ERP Finance et gestion de carrière.",
+                    "perimeter": [
+                        "ERP Finance",
+                        "gestion de carrière",
+                        "AMO"
                     ]
                 }
             ],
@@ -212,6 +222,16 @@
                     "href": "/ressources",
                     "label": "Ressources AMOA et ERP",
                     "description": "Pour approfondir le cadrage, les risques et les points de vigilance de transformation."
+                },
+                {
+                    "href": "/ressources/reprise-des-donnees-erp-decider-du-perimetre-avant-de-chiffrer-leffort",
+                    "label": "Reprise de données ERP",
+                    "description": "Pour décider du périmètre, des règles de transformation et des contrôles avant de chiffrer l’effort."
+                },
+                {
+                    "href": "/ressources/refonte-erp-apres-une-fusion-les-decisions-a-prendre-avant-le-parametrage",
+                    "label": "Refonte ERP après une fusion",
+                    "description": "Pour arbitrer la cible, les données et les responsabilités avant le paramétrage."
                 }
             ],
             "schemaServiceType": "AMOA ERP"
@@ -350,14 +370,86 @@
             "finalCtaLabel": "Échanger sur votre projet IA"
         },
         "consulting/assistance-a-maitrise-douvrage": {
-            "eyebrow": "Offre OLING",
-            "headline": "Assistance à maîtrise d’ouvrage ERP et métiers",
-            "intro": "Assistance à maîtrise d’ouvrage ERP et SI : cadrage, expression des besoins, choix solution, conduite de projet et recette.",
+            "metaTitle": "AMOA métier : besoins et recette fonctionnelle | OLING",
+            "metaDescription": "AMOA métier : analyse des processus, expression des besoins, cahier des charges, critères d’acceptation et recette fonctionnelle.",
+            "eyebrow": "AMOA métier",
+            "headline": "Assistance à maîtrise d’ouvrage métier : besoins et recette",
+            "intro": "OLING aide les directions métier à analyser leurs processus, formaliser leurs besoins, préparer le cahier des charges et organiser la recette. Le choix et le pilotage complet d’un ERP relèvent de la page AMOA ERP.",
+            "promise": "Cette offre se concentre sur la traduction du besoin métier en exigences vérifiables et sur l’acceptation fonctionnelle de la solution livrée.",
             "outcomes": [
-                "Des decisions plus claires",
-                "Un dispositif plus robuste",
-                "Une mise en oeuvre mieux pilotee"
-            ]
+                "Besoins métier priorisés et arbitrables",
+                "Cahier des charges et critères d’acceptation exploitables",
+                "Recette fonctionnelle préparée avec les utilisateurs"
+            ],
+            "focus": [
+                "Analyse des processus, irritants, rôles et règles de gestion.",
+                "Expression des besoins, exigences et scénarios d’usage.",
+                "Cahier des charges, critères d’acceptation et traçabilité.",
+                "Préparation de la recette, gestion des anomalies et validation métier."
+            ],
+            "missionPhases": [
+                "Observer l’existant et clarifier les résultats attendus.",
+                "Formaliser les processus cibles, exigences et cas d’usage.",
+                "Préparer les critères d’acceptation et les jeux de recette.",
+                "Coordonner la validation métier et la levée des anomalies."
+            ],
+            "deliverables": [
+                "Cartographie des processus et parties prenantes.",
+                "Expression des besoins et cahier des charges fonctionnel.",
+                "Matrice exigences-tests et critères d’acceptation.",
+                "Cahier de recette, suivi des anomalies et procès-verbal de validation."
+            ],
+            "projectContexts": [
+                "Outil métier à cadrer avant consultation ou développement.",
+                "Processus transverse impliquant plusieurs équipes et référentiels.",
+                "Solution livrée mais insuffisamment testée par les utilisateurs.",
+                "Projet où la MOA doit retrouver la maîtrise des exigences et décisions."
+            ],
+            "clientTypes": [
+                "Directions métier et responsables de processus.",
+                "MOA, product owners et responsables applicatifs.",
+                "Utilisateurs clés chargés de la recette.",
+                "DSI et prestataires responsables de la réalisation."
+            ],
+            "citablePassagesTitle": "Réponses courtes sur l’AMOA métier",
+            "citablePassages": [
+                {
+                    "title": "Que produit une AMOA métier ?",
+                    "text": "Une AMOA métier transforme les objectifs, processus et irritants en exigences, arbitrages, scénarios d’usage et critères d’acceptation compréhensibles par la MOA et la maîtrise d’œuvre."
+                },
+                {
+                    "title": "Quelle différence avec une AMOA ERP ?",
+                    "text": "L’AMOA métier se concentre sur le besoin et la recette d’un périmètre fonctionnel. L’AMOA ERP ajoute le choix du progiciel, la gouvernance intégrateur, les données, les interfaces et la bascule."
+                },
+                {
+                    "title": "Quand préparer la recette ?",
+                    "text": "La stratégie de recette se prépare dès la formalisation des exigences afin de relier chaque besoin à un scénario, un résultat attendu et une preuve de validation."
+                }
+            ],
+            "supportLinksTitle": "Choisir le bon niveau d’accompagnement",
+            "supportLinks": [
+                {
+                    "href": "/business-apps/erp",
+                    "label": "AMOA ERP",
+                    "description": "Pour le diagnostic, le choix du progiciel, le pilotage intégrateur, la reprise, les interfaces et la bascule."
+                },
+                {
+                    "href": "/amoa-si",
+                    "label": "AMOA SI transverse",
+                    "description": "Pour la gouvernance de programmes multi-projets, les arbitrages SI et la coordination de plusieurs fournisseurs."
+                },
+                {
+                    "href": "/erp-progiciel",
+                    "label": "Préparer le choix d’un ERP",
+                    "description": "Pour qualifier les processus, données, interfaces et critères avant de comparer les solutions."
+                },
+                {
+                    "href": "/expertises/amoa-erp-applications-metiers",
+                    "label": "Applications métiers",
+                    "description": "Pour situer ERP, CRM, GMAO et SI Finance dans le portefeuille applicatif."
+                }
+            ],
+            "schemaServiceType": "Assistance à maîtrise d’ouvrage métier"
         },
         "consulting/gouvernance-des-donnees": {
             "eyebrow": "Offre OLING",

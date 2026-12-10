@@ -20,8 +20,8 @@
             "headline": "AMOA SI : cadrer, arbitrer et piloter les projets IT",
             "metaTitle": "AMOA SI : conseil, cadrage et pilotage de projets IT | OLING",
             "metaDescription": "Cabinet de conseil AMOA SI indépendant : cadrage SI, transformation IT, cahier des charges, choix solution, pilotage projet, recette et conduite du changement.",
-            "intro": "OLING accompagne les directions générales, DSI et directions métiers en AMOA SI pour cadrer les besoins, choisir les solutions, piloter les intégrateurs et sécuriser les projets ERP, CRM, GMAO, SI Finance, facturation électronique, data et infrastructure.",
-            "promise": "Cabinet de conseil AMOA SI indépendant, OLING représente les intérêts du commanditaire : clarification des objectifs, arbitrage des scénarios, gouvernance projet, coordination MOA/MOE, recette et conduite du changement.",
+    "intro": "OLING accompagne les directions générales, DSI et directions métiers dans la gouvernance transverse de leurs projets SI : portefeuille, arbitrages, coordination MOA/MOE, fournisseurs, recette et adoption. L’offre AMOA ERP détaille le cadrage et le pilotage propres aux progiciels de gestion.",
+    "promise": "Cabinet de conseil AMOA SI indépendant, OLING représente les intérêts du commanditaire quand plusieurs applications, métiers ou fournisseurs doivent être coordonnés dans une même trajectoire.",
             "focus": [
                 "Cadrage stratégique AMOA SI, schéma directeur, feuille de route et priorisation des chantiers.",
                 "Expression des besoins, processus métier, cahier des charges, consultation et aide au choix.",
@@ -94,7 +94,7 @@
                 {
                     "href": "/business-apps/erp",
                     "label": "AMOA ERP et choix de progiciel",
-                    "description": "Pour les projets ERP, interfaces, reprise de données et pilotage intégrateur."
+        "description": "Page de référence pour le diagnostic, le choix ERP, les interfaces, la reprise de données et le pilotage intégrateur."
                 },
                 {
                     "href": "/crm",
@@ -119,7 +119,7 @@
                 {
                     "href": "/consulting/assistance-a-maitrise-douvrage",
                     "label": "Assistance à maîtrise d’ouvrage",
-                    "description": "Page complémentaire pour détailler le cadrage AMOA SI et ses livrables."
+        "description": "Pour formaliser un besoin métier, un cahier des charges et les critères de recette d’un périmètre fonctionnel."
                 },
                 {
                     "href": "/ressources/cadrage-projet-amoa-si",
@@ -154,6 +154,10 @@
                 {
                     "title": "Quels livrables produit une AMOA SI ?",
                     "text": "Les livrables typiques sont la note de cadrage, l’expression des besoins, le cahier des charges, la grille de choix, le RACI, le planning, le suivi des risques, la stratégie de recette et le plan de conduite du changement."
+      },
+      {
+        "title": "Où trouver l’offre AMOA ERP ?",
+        "text": "La page AMOA ERP d’OLING est la référence pour le diagnostic, le choix du progiciel, le pilotage de l’intégrateur, les données, les interfaces, la recette et la bascule."
                 }
             ]
         },

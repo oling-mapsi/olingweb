@@ -635,5 +635,90 @@
             "anonymousProofsTitle": "Mission anonymisee associee",
             "projectContextsTitle": "Référentiels, interfaces et migration"
         }
+    },
+    {
+        "slug": "erp-progiciel",
+        "locale": "fr",
+        "narrative": {
+            "focus": [
+                "Quels processus et équipes doivent être couverts en priorité ?",
+                "Quelles données reprendre et quelles interfaces maintenir ?",
+                "Quels scénarios métier permettront de comparer les solutions ?",
+                "Quels coûts, risques et critères départageront les offres ?"
+            ],
+            "promise": "Cette page prépare la qualification du besoin et le choix du progiciel. La mission complète, du diagnostic à la bascule, est présentée dans l’accompagnement AMOA ERP.",
+            "showFaq": false,
+            "heroBadge": "Préparer le choix d’un ERP",
+            "heroIntro": "Identifiez vos processus prioritaires, vos données, vos interfaces et vos critères de choix avant de consulter les éditeurs. Le questionnaire ERP aide à préparer cet échange ; l’accompagnement AMOA ERP couvre ensuite le choix et le pilotage du projet.",
+            "heroTitle": "Cadrer vos besoins avant de choisir un ERP",
+            "metaTitle": "Choisir son ERP : cadrage et critères | OLING",
+            "metaDescription": "Préparez votre choix ERP : besoins métier, processus, données, interfaces, scénarios et critères de sélection. Questionnaire et accompagnement AMOA ERP.",
+            "linksTitle": "Passer du besoin au bon accompagnement",
+            "scopeTitle": "Les questions à préciser avant de comparer les ERP",
+            "deliverables": [
+                "Périmètre fonctionnel et processus prioritaires.",
+                "Questions sur les données, les interfaces et les contraintes.",
+                "Scénarios de démonstration et critères de choix.",
+                "Décisions à approfondir avec les équipes et fournisseurs."
+            ],
+            "finalCtaText": "Partagez vos processus prioritaires, vos contraintes et les décisions à prendre avant de comparer les progiciels.",
+            "heroCtaLabel": "Échanger sur mes besoins ERP",
+            "supportLinks": [
+                {
+                    "href": "/business-apps/erp",
+                    "label": "Notre accompagnement AMOA ERP",
+                    "description": "Du diagnostic et du cahier des charges au choix, à la recette et au déploiement."
+                },
+                {
+                    "href": "/expertises/amoa-erp-applications-metiers",
+                    "label": "Cartographier les applications métiers",
+                    "description": "Pour distinguer ERP, CRM, GMAO et SI Finance dans le portefeuille applicatif."
+                },
+                {
+                    "href": "/ressources/reprise-des-donnees-erp-decider-du-perimetre-avant-de-chiffrer-leffort",
+                    "label": "Reprise de données ERP",
+                    "description": "Pour définir le périmètre, les règles de transformation et les contrôles avant de chiffrer."
+                },
+                {
+                    "href": "/ressources/refonte-erp-apres-une-fusion-les-decisions-a-prendre-avant-le-parametrage",
+                    "label": "Refonte ERP après une fusion",
+                    "description": "Pour arbitrer la cible et les responsabilités avant le paramétrage."
+                }
+            ],
+            "triggerTitle": "Préparer une consultation utile",
+            "finalCtaLabel": "Échanger sur mes besoins ERP",
+            "finalCtaTitle": "Préparer le cadrage de votre besoin ERP",
+            "missionPhases": [
+                "Décrire l’existant, les irritants et les résultats attendus.",
+                "Délimiter les processus, les données et les interfaces du premier périmètre.",
+                "Formaliser les scénarios, critères de choix et coût complet avant les démonstrations."
+            ],
+            "compactLanding": true,
+            "citablePassages": [
+                {
+                    "title": "Que faut-il qualifier avant de choisir un ERP ?",
+                    "text": "Le périmètre fonctionnel, les processus prioritaires, les données, les interfaces, les contraintes et les critères de comparaison doivent être précisés avant les démonstrations."
+                },
+                {
+                    "title": "Comment comparer des solutions ERP ?",
+                    "text": "Les solutions doivent être comparées sur les mêmes scénarios métier, avec des critères pondérés, des hypothèses de charge explicites, les écarts fonctionnels et les risques de mise en œuvre."
+                },
+                {
+                    "title": "Quand solliciter une AMOA ERP ?",
+                    "text": "L’AMOA est utile avant la consultation pour cadrer le besoin sans dépendre d’une solution, puis pendant la sélection et le déploiement pour organiser les décisions et contrôler l’exécution."
+                },
+                {
+                    "title": "Que comprend le coût complet d’un ERP ?",
+                    "text": "Le coût complet inclut les licences ou abonnements, l’intégration, les interfaces, la reprise des données, les tests, la conduite du changement, le support et les évolutions."
+                }
+            ],
+            "citablePassagesTitle": "Avant le choix du progiciel",
+            "schemaType": "WebPage",
+            "schemaServiceType": "Qualification du besoin ERP",
+            "showReadingPath": false,
+            "showHeroSideHtml": false,
+            "showAutomaticZones": false,
+            "deliverablesTitle": "Les éléments à réunir"
+        }
     }
 ]

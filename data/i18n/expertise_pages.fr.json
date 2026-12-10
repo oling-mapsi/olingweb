@@ -38,11 +38,11 @@
         },
         "amoa-erp-applications-metiers": {
             "nav": "AMOA ERP",
-            "title": "AMOA ERP et applications metiers",
-            "seoTitle": "AMOA ERP et applications metiers pour PME et ETI | OLING",
-            "metaDescription": "OLING accompagne le choix, le cadrage, la mise en oeuvre et la securisation des projets ERP, CRM, GMAO et applications metiers.",
-            "eyebrow": "ERP, CRM, GMAO et applications metiers",
-            "intro": "Cette page soutient l’owner AMOA ERP en présentant le périmètre applications métiers. Pour le cadrage ERP, le cahier des charges, la consultation et le pilotage intégrateur, la page de référence est /business-apps/erp.",
+        "title": "Portefeuille ERP et applications métiers",
+        "seoTitle": "ERP, CRM, GMAO : cartographier les applications | OLING",
+        "metaDescription": "Situez ERP, CRM, GMAO et SI Finance dans le portefeuille applicatif. Pour un projet ERP, accédez à l’offre AMOA ERP de référence OLING.",
+        "eyebrow": "Portefeuille applicatif métier",
+        "intro": "Cette expertise aide à situer ERP, CRM, GMAO et SI Finance dans un portefeuille applicatif cohérent. Pour le diagnostic, le cahier des charges, le choix et le pilotage d’un ERP, la page de référence est l’offre AMOA ERP.",
             "situations": [
                 "Choix ou remplacement d'un ERP devenu limitant.",
                 "Projet CRM ou GMAO mal cadre, mal specifie ou mal approprie.",
@@ -65,7 +65,32 @@
                     "practice": "business-apps",
                     "service": "erp"
                 }
-            ]
+        ],
+        "anonymousProofsTitle": "Applications métiers déjà accompagnées",
+        "anonymousProofsIntro": "Trois périmètres publiés sur le site OLING, sans extrapolation de résultat.",
+        "anonymousProofs": [
+            {
+                "label": "Acteur privé de l’agroalimentaire",
+                "sector": "Agroalimentaire",
+                "mission": "AMOA ERP Proginov couvrant production, vente et finance.",
+                "perimeter": ["ERP", "production", "vente", "finance"]
+            },
+            {
+                "label": "Opérateur public de l’eau",
+                "sector": "Eau et assainissement",
+                "mission": "AMOA GMAO et modernisation du SI interventions.",
+                "perimeter": ["GMAO", "interventions", "interfaces métier"]
+            },
+            {
+                "label": "Centre de Gestion 971",
+                "sector": "Secteur public",
+                "mission": "AMO ERP Finance et gestion de carrière.",
+                "perimeter": ["ERP Finance", "gestion de carrière", "AMO"]
+            }
+        ],
+        "finalCtaTitle": "Arbitrer le rôle de chaque application",
+        "finalCtaText": "Partagez les processus, données et interfaces à couvrir pour distinguer socle ERP, applications spécialisées et besoins d’intégration.",
+        "finalCtaLabel": "Cartographier le portefeuille"
         },
         "organisation-processus-conduite-du-changement": {
             "nav": "Organisation",

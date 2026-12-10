@@ -48,6 +48,8 @@ class BackfillExpertiseSectorContentCommand extends Command
         $this
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Valide sans ecrire.')
             ->addOption('overwrite', null, InputOption::VALUE_NONE, 'Remplace un payload different.')
+            ->addOption('expertise-slug', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Limite le backfill a une ou plusieurs expertises.')
+            ->addOption('sector-slug', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Limite le backfill a un ou plusieurs secteurs.')
             ->addOption('practice-slug', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Limite le backfill practice narrative a un ou plusieurs slugs.');
     }
 
@@ -56,25 +58,38 @@ class BackfillExpertiseSectorContentCommand extends Command
         $io = new SymfonyStyle($input, $output);
         $dryRun = (bool) $input->getOption('dry-run');
         $overwrite = (bool) $input->getOption('overwrite');
+        $onlyExpertiseSlugs = array_filter(array_map('strval', (array) $input->getOption('expertise-slug')));
+        $onlySectorSlugs = array_filter(array_map('strval', (array) $input->getOption('sector-slug')));
         $onlyPracticeSlugs = array_filter(array_map('strval', (array) $input->getOption('practice-slug')));
+        $scoped = $onlyExpertiseSlugs !== [] || $onlySectorSlugs !== [] || $onlyPracticeSlugs !== [];
         $counts = ['write' => 0, 'unchanged' => 0, 'conflict' => 0, 'missing' => 0];
         $report = [];
 
-        if ($onlyPracticeSlugs === []) {
+        if (!$scoped || $onlyExpertiseSlugs !== []) {
             foreach ($this->loadSource('expertise_pages.fr.json', 'pages') as $slug => $payload) {
+                if ($onlyExpertiseSlugs !== [] && !in_array($slug, $onlyExpertiseSlugs, true)) {
+                    continue;
+                }
                 $this->processSitePage('expertise', $slug, self::EXPERTISE_PAGE_SLUGS[$slug] ?? null, 'expertisePage', $payload, $dryRun, $overwrite, $counts, $report);
             }
+        }
 
+        if (!$scoped || $onlySectorSlugs !== []) {
             foreach ($this->loadSource('sector_pages.fr.json', 'pages') as $slug => $payload) {
+                if ($onlySectorSlugs !== [] && !in_array($slug, $onlySectorSlugs, true)) {
+                    continue;
+                }
                 $this->processSitePage('sector', $slug, self::SECTOR_PAGE_SLUGS[$slug] ?? null, 'sectorPage', $payload, $dryRun, $overwrite, $counts, $report);
             }
         }
 
-        foreach ($this->loadSource('practice_narratives.fr.json', 'narratives') as $slug => $payload) {
-            if ($onlyPracticeSlugs !== [] && !in_array($slug, $onlyPracticeSlugs, true)) {
-                continue;
+        if (!$scoped || $onlyPracticeSlugs !== []) {
+            foreach ($this->loadSource('practice_narratives.fr.json', 'narratives') as $slug => $payload) {
+                if ($onlyPracticeSlugs !== [] && !in_array($slug, $onlyPracticeSlugs, true)) {
+                    continue;
+                }
+                $this->processGlobalContent('practice_narrative', $slug, $payload, $dryRun, $overwrite, $counts, $report);
             }
-            $this->processGlobalContent('practice_narrative', $slug, $payload, $dryRun, $overwrite, $counts, $report);
         }
 
         $io->table(['Source', 'Target type', 'Target found', 'FR translation found', 'Action'], $report);

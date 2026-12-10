@@ -154,4 +154,18 @@ class AnalyticsEventRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /** @return array<int, AnalyticsEvent> */
+    public function commercialConversions(\DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        return $this->createQueryBuilder('e')
+            ->andWhere('e.eventName IN (:events)')
+            ->andWhere('e.occurredAt BETWEEN :from AND :to')
+            ->orderBy('e.occurredAt', 'DESC')
+            ->setParameter('events', ['contact_confirmed', 'chat_lead_confirmed', 'erp_questionnaire_confirmed'])
+            ->setParameter('from', $from)
+            ->setParameter('to', $to)
+            ->getQuery()
+            ->getResult();
+    }
 }

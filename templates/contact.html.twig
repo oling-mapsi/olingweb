@@ -61,6 +61,7 @@
 
           <form id="contact-form" class="oling-contact-form">
             <input type="hidden" name="_token" value="{{ csrf_token('contact_form') }}">
+            <input type="hidden" name="submissionId">
             <div class="oling-contact-form__website" aria-hidden="true">
               <label for="contactWebsite">Site internet</label>
               <input type="text" name="website" id="contactWebsite" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -70,6 +71,7 @@
             <input type="hidden" name="demandLandingPage">
             <input type="hidden" name="demandFirstLandingPage">
             <input type="hidden" name="demandCtaSource">
+            <input type="hidden" name="demandConversionPage">
             <input type="hidden" name="demandUtmSource">
             <input type="hidden" name="demandUtmMedium">
             <input type="hidden" name="demandUtmCampaign">
@@ -116,7 +118,7 @@
             </p>
 
             <div class="d-grid oling-contact-form__submit">
-              <button type="button" class="btn btn-primary btn-lg" id="button-send">{{ page.formSection.submitLabel }}</button>
+              <button type="submit" class="btn btn-primary btn-lg" id="button-send">{{ page.formSection.submitLabel }}</button>
             </div>
           </form>
         </article>

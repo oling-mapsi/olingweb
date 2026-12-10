@@ -395,6 +395,7 @@ $(document).ready(function () {
   const analyticsSessionKey = 'oling_analytics_session';
   const analyticsLastSeenKey = 'oling_analytics_last_seen';
   const analyticsPreviousPathKey = 'oling_analytics_previous_path';
+  const contactSubmissionIdKey = 'oling_contact_submission_id';
   const demandOwnerByPath = {
     '/amoa-si': 'amoa-si',
     '/business-apps/erp': 'erp',
@@ -499,6 +500,32 @@ $(document).ready(function () {
     return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
   };
 
+  const ensureContactSubmissionId = () => {
+    let submissionId = sessionStorage.getItem(contactSubmissionIdKey);
+    if (!submissionId) {
+      submissionId = randomAnalyticsId();
+      sessionStorage.setItem(contactSubmissionIdKey, submissionId);
+    }
+    return submissionId;
+  };
+
+  const analyticsEventContext = (parameters = {}) => {
+    const aliases = {
+      conversion_channel: parameters.conversion_channel || parameters.conversionChannel,
+      demand_cluster: parameters.demand_cluster || parameters.demandCluster || parameters.primaryNeed,
+      cta_location: parameters.cta_location || parameters.ctaLocation,
+      request_type: parameters.request_type || parameters.requestType,
+      primary_need: parameters.primary_need || parameters.primaryNeed,
+      commercial_intent: parameters.commercial_intent || parameters.commercialIntent,
+      practice: parameters.practice,
+      offer: parameters.offer,
+      sector: parameters.sector,
+      territory: parameters.territory,
+    };
+
+    return Object.fromEntries(Object.entries(aliases).filter(([, value]) => typeof value === 'string' && /^[a-zA-Z0-9._:/-]{1,100}$/.test(value)));
+  };
+
   const analyticsSessionId = () => {
     if (analyticsExcluded || localStorage.getItem('oling_cookie_consent') !== 'all') return null;
     const now = Date.now();
@@ -521,13 +548,14 @@ $(document).ready(function () {
       eventName,
       eventId: parameters.eventId || randomAnalyticsId(),
       sessionId,
-      pagePath: parameters.pagePath || window.location.pathname,
-      previousPagePath: parameters.previousPagePath || sessionStorage.getItem(analyticsPreviousPathKey) || '',
-      referrer: document.referrer || '',
+      pagePath: parameters.pagePath || parameters.page_path || window.location.pathname,
+      previousPagePath: parameters.previousPagePath || parameters.previous_page_path || sessionStorage.getItem(analyticsPreviousPathKey) || '',
+      referrer: safeReferrer(),
       utmSource: attribution.utmSource || '',
       utmMedium: attribution.utmMedium || '',
       utmCampaign: attribution.utmCampaign || '',
       locale: document.documentElement.lang || 'fr',
+      context: analyticsEventContext(parameters),
     };
     navigator.sendBeacon?.(analyticsCollectUrl, new Blob([JSON.stringify(payload)], { type: 'application/json' }))
       || fetch(analyticsCollectUrl, {
@@ -576,10 +604,12 @@ $(document).ready(function () {
       demandLandingPage: attribution.landingPage,
       demandFirstLandingPage: attribution.firstLandingPage,
       demandCtaSource: attribution.ctaSource,
+      demandConversionPage: normalizeDemandPath(window.location.pathname),
       demandUtmSource: attribution.utmSource,
       demandUtmMedium: attribution.utmMedium,
       demandUtmCampaign: attribution.utmCampaign,
       analyticsSessionId: analyticsSessionId() || '',
+      submissionId: ensureContactSubmissionId(),
     };
 
     Object.entries(values).forEach(([name, value]) => {
@@ -645,6 +675,19 @@ $(document).ready(function () {
     });
 
     populateDemandFields();
+    const contactForm = document.getElementById('contact-form');
+    contactForm?.addEventListener('focusin', (event) => {
+      if (!event.target.matches('input:not([type="hidden"]), textarea, select')) return;
+      const sessionId = analyticsSessionId();
+      if (!sessionId || sessionStorage.getItem('oling_contact_form_started') === sessionId) return;
+      sessionStorage.setItem('oling_contact_form_started', sessionId);
+      trackCommercialEvent('form_started', {
+        eventId: `form_started:${sessionId}`,
+        conversion_channel: 'form',
+        demand_cluster: demandAttributionForForm().ctaSource || 'contact',
+        request_type: 'commercial_request',
+      });
+    });
   };
 
   // COOKIE CONSENT
@@ -685,6 +728,8 @@ $(document).ready(function () {
     window.gtag('js', new Date());
     window.gtag('config', gaId, {
       anonymize_ip: true,
+      page_location: `${window.location.origin}${window.location.pathname}`,
+      page_referrer: safeReferrer(),
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
     });
@@ -826,13 +871,19 @@ $(document).ready(function () {
         chat_opened: 'chat_opened',
         first_question: 'chat_first_message',
         lead_confirmed: 'chat_lead_confirmed',
-        lead_submission_confirmed: 'chat_lead_confirmed',
+        lead_form_opened: 'form_started',
         erp_questionnaire_confirmed: 'erp_questionnaire_confirmed',
+        diagnostic_started: 'diagnostic_started',
         diagnostic_completed: 'diagnostic_completed',
+        crm_lead_transmitted: 'crm_lead_transmitted',
       };
       const mapped = map[detail.name];
       if (mapped) {
-        trackCommercialEvent(mapped, detail.parameters || {});
+        const parameters = detail.parameters || {};
+        trackCommercialEvent(mapped, {
+          ...analyticsEventContext(parameters),
+          eventId: parameters.eventId || `${mapped}:${analyticsSessionId()}`,
+        });
       }
     });
   }
@@ -1583,7 +1634,8 @@ $(document).ready(function () {
        // email
   // =======================================================
 
-  $('#button-send').on('click', function () {
+  $('#contact-form').on('submit', function (event) {
+    event.preventDefault();
     const $form = $('#contact-form');
     const $loading = $('#contact-loading');
     const $success = $('#contact-success');
@@ -1604,10 +1656,23 @@ $(document).ready(function () {
         success: function (response) {
             if (response.success) {
                 trackCommercialEvent('contact_confirmed', {
+	                  eventId: `contact_confirmed:${response.submission_id}`,
 	                  demand_source: demandAttribution.source,
 	                  demand_cluster: demandAttribution.ctaSource || 'contact-page',
 	                  landing_page: demandAttribution.landingPage,
+	                  conversion_channel: 'form',
+	                  request_type: 'commercial_request',
+	                  page_path: normalizeDemandPath(window.location.pathname),
                 });
+                if (response.crm_status === 'delivered') {
+                  trackCommercialEvent('crm_lead_transmitted', {
+                    eventId: `crm_lead_transmitted:${response.submission_id}`,
+                    demand_cluster: demandAttribution.ctaSource || 'contact-page',
+                    conversion_channel: 'crm',
+                    request_type: 'commercial_request',
+                  });
+                }
+                sessionStorage.removeItem(contactSubmissionIdKey);
                 $form.addClass('d-none');
                 $success.removeClass('d-none');
                 $form[0].reset();

@@ -3,6 +3,8 @@
 namespace App\Tests;
 
 use App\Controller\ContactController;
+use App\Entity\Messagerie;
+use App\Repository\MessagerieRepository;
 use App\Service\Analytics\AnalyticsConversionAttributionService;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
@@ -21,7 +23,7 @@ class ContactControllerTest extends TestCase
     {
         $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->expects(self::once())->method('persist');
-        $entityManager->expects(self::once())->method('flush');
+        $entityManager->expects(self::exactly(2))->method('flush');
         $mailer = $this->createMock(MailerInterface::class);
         $mailer->expects(self::once())->method('send');
 
@@ -29,6 +31,8 @@ class ContactControllerTest extends TestCase
 
         self::assertSame(200, $response->getStatusCode());
         self::assertTrue($this->payload($response)['success']);
+        self::assertTrue($this->payload($response)['persisted']);
+        self::assertSame('submission-1234567890', $this->payload($response)['submission_id']);
     }
 
     public function testMissingAndInvalidCsrfAreRejectedWithoutSideEffects(): void
@@ -58,7 +62,7 @@ class ContactControllerTest extends TestCase
     {
         $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->expects(self::once())->method('persist');
-        $entityManager->expects(self::once())->method('flush');
+        $entityManager->expects(self::exactly(2))->method('flush');
         $mailer = $this->createMock(MailerInterface::class);
         $mailer->expects(self::once())->method('send');
         $limiter = $this->limiter(1);
@@ -83,12 +87,38 @@ class ContactControllerTest extends TestCase
         self::assertFalse($this->payload($response)['success']);
     }
 
+    public function testConfirmedSubmissionIsIdempotent(): void
+    {
+        $message = (new Messagerie())
+            ->setSubmissionId('submission-1234567890')
+            ->setFirstName('Élodie')
+            ->setLastName("D'Aubigné")
+            ->setCompany('Société Exemple')
+            ->setWorkEmail('elodie@example.test')
+            ->setDetails('Bonjour, nous souhaitons cadrer notre projet ERP.')
+            ->setConsentAt(new \DateTimeImmutable())
+            ->setEmailSentAt(new \DateTimeImmutable());
+        $messages = $this->createMock(MessagerieRepository::class);
+        $messages->method('findOneBy')->willReturn($message);
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects(self::never())->method('persist');
+        $entityManager->expects(self::never())->method('flush');
+        $mailer = $this->createMock(MailerInterface::class);
+        $mailer->expects(self::never())->method('send');
+
+        $response = $this->submit($this->validPayload(), true, $this->limiter(), $entityManager, $mailer, $messages);
+
+        self::assertTrue($this->payload($response)['success']);
+        self::assertSame('submission-1234567890', $this->payload($response)['submission_id']);
+    }
+
     private function submit(
         array $payload,
         bool $validCsrf = true,
         ?RateLimiterFactory $limiter = null,
         ?EntityManagerInterface $entityManager = null,
-        ?MailerInterface $mailer = null
+        ?MailerInterface $mailer = null,
+        ?MessagerieRepository $messages = null
     ) {
         $controller = new ContactController();
         $controller->setContainer(new Container());
@@ -97,6 +127,10 @@ class ContactControllerTest extends TestCase
         $csrf->method('isTokenValid')->willReturn($validCsrf);
         $entityManager ??= $this->createMock(EntityManagerInterface::class);
         $mailer ??= $this->createMock(MailerInterface::class);
+        if ($messages === null) {
+            $messages = $this->createMock(MessagerieRepository::class);
+            $messages->method('findOneBy')->willReturn(null);
+        }
         $attribution = $this->createMock(AnalyticsConversionAttributionService::class);
         $validator = $this->createMock(ValidatorInterface::class);
         $validator->method('validate')->willReturn(new ConstraintViolationList());
@@ -109,7 +143,8 @@ class ContactControllerTest extends TestCase
             $mailer,
             $csrf,
             $limiter ?? $this->limiter(),
-            $attribution
+            $attribution,
+            $messages
         );
     }
 
@@ -128,6 +163,7 @@ class ContactControllerTest extends TestCase
         return [
             '_token' => 'valid',
             'website' => '',
+            'submissionId' => 'submission-1234567890',
             'contactFirstName' => 'Élodie',
             'contactLastName' => "D'Aubigné",
             'contactCompany' => 'Société Exemple',

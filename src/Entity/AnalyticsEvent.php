@@ -50,6 +50,10 @@ class AnalyticsEvent
     #[ORM\Column(length: 16, nullable: true)]
     private ?string $locale = null;
 
+    /** @var array<string, string> */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $eventContext = null;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $occurredAt;
 
@@ -84,6 +88,10 @@ class AnalyticsEvent
     public function setUtmCampaign(?string $utmCampaign): self { $this->utmCampaign = $utmCampaign; return $this; }
     public function getLocale(): ?string { return $this->locale; }
     public function setLocale(?string $locale): self { $this->locale = $locale; return $this; }
+    /** @return array<string, string> */
+    public function getEventContext(): array { return $this->eventContext ?? []; }
+    /** @param array<string, string> $eventContext */
+    public function setEventContext(array $eventContext): self { $this->eventContext = $eventContext ?: null; return $this; }
     public function getOccurredAt(): \DateTimeImmutable { return $this->occurredAt; }
     public function setOccurredAt(\DateTimeImmutable $occurredAt): self { $this->occurredAt = $occurredAt; return $this; }
 }

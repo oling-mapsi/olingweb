@@ -70,6 +70,9 @@ class AnalyticsAdminController extends AbstractController
         foreach ($data['attributionByEntryAndSource'] as $row) {
             $lines[] = sprintf('attribution;%s|%s;%s', $row['entryPage'], $row['source'], $row['conversions']);
         }
+        foreach ($data['commercialBreakdown'] as $row) {
+            $lines[] = sprintf('conversion;%s|%s|%s;%s', $row['cluster'], $row['channel'], $row['page'], $row['conversions']);
+        }
 
         return new Response(implode("\n", $lines)."\n", Response::HTTP_OK, [
             'Content-Type' => 'text/csv; charset=UTF-8',

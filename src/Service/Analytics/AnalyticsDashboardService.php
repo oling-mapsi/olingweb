@@ -76,6 +76,7 @@ class AnalyticsDashboardService
             'transitions' => $this->events->transitions($from, $to),
             'attributionByEntryAndSource' => $attributionByEntryAndSource,
             'attributedConversions' => $this->attributions->recent($from, $to),
+            'commercialBreakdown' => $this->commercialBreakdown($from, $to),
             'dailyVisits' => $dailyVisits,
             'maxDailyVisits' => max([1, ...array_column($dailyVisits, 'visits')]),
             'ga4' => $ga4Summary,
@@ -86,6 +87,10 @@ class AnalyticsDashboardService
                 'phone' => $this->events->countEvents('phone_click', $from, $to),
                 'email' => $this->events->countEvents('email_click', $from, $to),
                 'downloads' => $this->events->countEvents('resource_download', $from, $to),
+                'formStarts' => $this->events->countEvents('form_started', $from, $to),
+                'diagnosticStarts' => $this->events->countEvents('diagnostic_started', $from, $to),
+                'diagnosticCompletions' => $this->events->countEvents('diagnostic_completed', $from, $to),
+                'crmTransmissions' => $this->events->countEvents('crm_lead_transmitted', $from, $to),
             ],
             'quality' => [
                 'ga4' => $ga4Summary['error'] ? ['configured' => false, 'label' => $ga4Summary['error']] : $this->ga4->status(),
@@ -93,6 +98,33 @@ class AnalyticsDashboardService
                 'unknownSources' => 0,
             ],
         ];
+    }
+
+    /** @return array<int, array{cluster: string, channel: string, page: string, conversions: int}> */
+    private function commercialBreakdown(\DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        $rows = [];
+        foreach ($this->events->commercialConversions($from, $to) as $event) {
+            $context = $event->getEventContext();
+            $cluster = $context['demand_cluster'] ?? $context['primary_need'] ?? $this->pathNormalizer->family($event->getPagePath());
+            $channel = $context['conversion_channel'] ?? match ($event->getEventName()) {
+                'chat_lead_confirmed' => 'chatbot',
+                'erp_questionnaire_confirmed' => 'questionnaire',
+                default => 'form',
+            };
+            $key = $cluster.'|'.$channel.'|'.$event->getPagePath();
+            $rows[$key] ??= [
+                'cluster' => $cluster,
+                'channel' => $channel,
+                'page' => $event->getPagePath(),
+                'conversions' => 0,
+            ];
+            ++$rows[$key]['conversions'];
+        }
+
+        usort($rows, static fn (array $a, array $b): int => $b['conversions'] <=> $a['conversions']);
+
+        return array_values($rows);
     }
 
     /**

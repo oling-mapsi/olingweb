@@ -21,6 +21,7 @@ use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\Annotation\Route;
 use App\Service\Analytics\AnalyticsConversionAttributionService;
+use App\Service\Analytics\CookieConsent;
 
 #[Route('/api/chat', name: 'api_chat_')]
 class ChatApiController extends AbstractController
@@ -122,7 +123,7 @@ class ChatApiController extends AbstractController
             $attributionService->attribute(
                 'chat_lead',
                 (string) $conversation->getId(),
-                $payload['analyticsSessionId'] ?? null,
+                CookieConsent::allowsAnalytics($request) ? ($payload['analyticsSessionId'] ?? null) : null,
                 is_scalar($payload['conversionPage'] ?? null) ? (string) $payload['conversionPage'] : $conversation->getSourcePath(),
                 $conversation->getSubmittedAt() ?? new \DateTimeImmutable()
             );
@@ -185,7 +186,7 @@ class ChatApiController extends AbstractController
             $attributionService->attribute(
                 'erp_questionnaire',
                 (string) $submission->getId(),
-                $payload['analyticsSessionId'] ?? null,
+                CookieConsent::allowsAnalytics($request) ? ($payload['analyticsSessionId'] ?? null) : null,
                 is_scalar($payload['conversionPage'] ?? null) ? (string) $payload['conversionPage'] : $conversation->getSourcePath(),
                 $submission->getCreatedAt() ?? new \DateTimeImmutable()
             );

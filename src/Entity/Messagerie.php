@@ -37,6 +37,12 @@ class Messagerie
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $consentAt = null;
 
+    #[ORM\Column(length: 64, unique: true, nullable: true)]
+    private ?string $submissionId = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $emailSentAt = null;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -116,6 +122,30 @@ class Messagerie
     public function setConsentAt(?\DateTimeImmutable $consentAt): static
     {
         $this->consentAt = $consentAt;
+
+        return $this;
+    }
+
+    public function getSubmissionId(): ?string
+    {
+        return $this->submissionId;
+    }
+
+    public function setSubmissionId(string $submissionId): static
+    {
+        $this->submissionId = $submissionId;
+
+        return $this;
+    }
+
+    public function getEmailSentAt(): ?\DateTimeImmutable
+    {
+        return $this->emailSentAt;
+    }
+
+    public function setEmailSentAt(?\DateTimeImmutable $emailSentAt): static
+    {
+        $this->emailSentAt = $emailSentAt;
 
         return $this;
     }

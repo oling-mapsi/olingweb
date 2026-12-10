@@ -89,6 +89,7 @@ class BackfillExpertiseSectorContentCommand extends Command
                     continue;
                 }
                 $this->processGlobalContent('practice_narrative', $slug, $payload, $dryRun, $overwrite, $counts, $report);
+                $this->processNativePracticeNarrative($slug, $payload, $dryRun, $overwrite, $counts, $report);
             }
         }
 
@@ -218,6 +219,58 @@ class BackfillExpertiseSectorContentCommand extends Command
             'created_at' => $now,
             'updated_at' => $now,
         ]);
+    }
+
+    /**
+     * Certaines releases historiques exposent la narrative de pratique depuis
+     * practice_translation.public_narrative avant le contenu global. Le schéma
+     * standard ne possède pas toujours cette colonne : la synchronisation reste
+     * donc strictement conditionnelle et rétrocompatible.
+     *
+     * @param array<string, mixed> $payload
+     * @param array<string, int> $counts
+     * @param array<int, array<int, string>> $report
+     */
+    private function processNativePracticeNarrative(string $slug, array $payload, bool $dryRun, bool $overwrite, array &$counts, array &$report): void
+    {
+        $columns = $this->connection->createSchemaManager()->listTableColumns('practice_translation');
+        if (!isset($columns['public_narrative'])) {
+            return;
+        }
+
+        $row = $this->connection->fetchAssociative(
+            'SELECT pt.id, pt.public_narrative FROM practice_translation pt INNER JOIN practice p ON p.id = pt.practice_id WHERE pt.locale = :locale AND p.slug = :slug',
+            ['locale' => SitePageTranslation::LOCALE_FR, 'slug' => $slug]
+        );
+        $target = 'practice_translation:' . $slug;
+        if (!is_array($row) || !$row['id']) {
+            ++$counts['missing'];
+            $report[] = [$slug, $target, 'NO', 'NO', 'MISSING'];
+            return;
+        }
+
+        $existing = is_string($row['public_narrative'] ?? null) && trim($row['public_narrative']) !== ''
+            ? json_decode($row['public_narrative'], true, 512, JSON_THROW_ON_ERROR)
+            : null;
+        if ($this->canonicalJson($existing) === $this->canonicalJson($payload)) {
+            ++$counts['unchanged'];
+            $report[] = [$slug, $target, 'YES', 'YES', 'UNCHANGED'];
+            return;
+        }
+        if ($existing !== null && !$overwrite) {
+            ++$counts['conflict'];
+            $report[] = [$slug, $target, 'YES', 'YES', 'CONFLICT_SKIP'];
+            return;
+        }
+
+        ++$counts['write'];
+        $report[] = [$slug, $target, 'YES', 'YES', $dryRun ? 'WOULD_WRITE' : ($overwrite ? 'OVERWRITE' : 'WRITE')];
+        if (!$dryRun) {
+            $this->connection->update('practice_translation', [
+                'public_narrative' => json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'updated_at' => (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
+            ], ['id' => $row['id']]);
+        }
     }
 
     /**

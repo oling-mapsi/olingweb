@@ -1,0 +1,68 @@
+/* Reserve stable space for an editable intervention summary. */
+body.oling-body.oling-home [data-home-hero-statement] { gap: .5rem; }
+body.oling-body.oling-home [data-home-hero-statement] strong {
+  font-size: clamp(1.3rem, 1.8vw, 1.65rem);
+  line-height: 1.12;
+  min-height: 2.24em;
+  margin-bottom: .2rem;
+}
+body.oling-body.oling-home [data-home-hero-statement] p {
+  font-size: .94rem;
+  line-height: 1.4;
+  margin: 0;
+}
+.oling-home-hero-controls {
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 3;
+  display: flex;
+  gap: .25rem;
+  padding: .2rem;
+  border-radius: 999px;
+  background: rgba(9, 24, 43, .24);
+  border: 1px solid rgba(255, 255, 255, .2);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+[data-home-hero-region]:hover .oling-home-hero-controls,
+[data-home-hero-region]:focus-within .oling-home-hero-controls {
+  opacity: 1;
+  pointer-events: auto;
+}
+.oling-home-hero-controls[hidden] { display: none; }
+.oling-home-hero-controls button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .65);
+  font-size: 1rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: .4rem;
+}
+.oling-home-hero-controls button:hover,
+.oling-home-hero-controls button:focus-visible { background: rgba(255, 255, 255, .16); }
+.oling-home-hero-controls button:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+/* Touchscreens have no hover; retain subtle, usable controls. */
+@media (hover: none), (pointer: coarse) {
+  .oling-home-hero-controls { opacity: 1; pointer-events: auto; }
+}
+@media (max-width: 767.98px) {
+  body.oling-body.oling-home [data-home-hero-statement] { min-height: 14rem; }
+  body.oling-body.oling-home [data-home-hero-statement] strong { font-size: 1.5rem; }
+  body.oling-body.oling-home [data-home-hero-statement] p { font-size: .9rem; }
+  body.oling-body.oling-home [data-home-hero-rotator] { min-height: 10rem; width: 100%; }
+  .oling-home-hero-controls { top: 15rem; bottom: auto; }
+}
+@media (max-width: 360px) {
+  body.oling-body.oling-home [data-home-hero-statement] { min-height: 14.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-home-hero-region] *, [data-home-hero-region] *::before, [data-home-hero-region] *::after { transition: none !important; animation: none !important; }
+}

@@ -13,13 +13,17 @@ final class FormQueue
         FormIntake::source($p);
         $dir=$this->config->get('forms_dir','/var/lib/oling-crm/forms');
         $file=$dir.'/'.hash('sha256',$p['site'].'|'.$p['reference']).'.json';
+        // The PHP runtime may not mount the scheduler's spool. A healthy CRM
+        // must still receive the already-persisted receipt synchronously.
+        try { $result=$this->intake->receive($p); if (is_file($file)) { @unlink($file); } return $result; }
+        catch (\Throwable) { /* Persist for retry; the website receipt is the final recovery source. */ }
         if (!is_file($file)) {
+            if (!is_dir($dir) || !is_writable($dir)) { throw new \RuntimeException('File formulaire indisponible.'); }
             $tmp=tempnam($dir,'queue-'); if ($tmp===false) { throw new \RuntimeException('File formulaire indisponible.'); }
             chmod($tmp,0600);
             if (file_put_contents($tmp,CrmStore::json($p),LOCK_EX)===false || !rename($tmp,$file)) { @unlink($tmp); throw new \RuntimeException('File formulaire indisponible.'); }
         }
-        try { $result=$this->intake->receive($p); @unlink($file); return $result; }
-        catch (\Throwable) { return ['pending'=>true]; }
+        return ['pending'=>true];
     }
     public function flush(): array
     {
@@ -62,11 +66,27 @@ final class FormQueue
         return ['site'=>'OLING','reference'=>'chat-lead-'.$lead['id'],'fields'=>[
             'contact'=>$lead['full_name'],'email'=>$lead['email'],'phone'=>$lead['phone']??'',
             'organization'=>$lead['company'],'summary'=>$lead['need_description'],'form_name'=>'chat_contact',
-            'received_at'=>$lead['created_at'],'attribution'=>CrmStore::json(['source_path'=>$lead['source_path']??'','source_url'=>$lead['source_url']??''])
+            'received_at'=>$lead['created_at'],'attribution'=>CrmStore::json(['source_path'=>$lead['source_path']??'','source_url'=>$lead['source_url']??'','need_type'=>\App\Service\QualificationContext::need($lead['source_path']??'')])
         ]];
     }
     public static function olingPayload(array $m,array $attribution=[]): array
     {
+        if (!empty($m['attribution'])) {
+            $saved = is_array($m['attribution']) ? $m['attribution'] : json_decode($m['attribution'], true);
+            if (is_array($saved)) { $attribution = $saved; }
+        }
+        if ($attribution) {
+            $path=\App\Service\QualificationContext::path($attribution['demandLandingPage']??'');
+            $attribution += ['source_path'=>$path,'source_url'=>'https://oling.fr'.$path,'need_type'=>\App\Service\QualificationContext::need($path)];
+            $source = ($attribution['demandUtmSource'] ?? '') ?: ($attribution['demandSource'] ?? '');
+            $medium = $attribution['demandUtmMedium'] ?? '';
+            // Infer organic only from a search-engine referrer without explicit campaign tagging.
+            if ($medium === '' && empty($attribution['demandUtmSource']) && $source === 'google') {
+                $host = parse_url($attribution['demandReferrer'] ?? '', PHP_URL_HOST) ?: '';
+                if (preg_match('/(^|\.)google\.(com|fr|co\.uk)$/iD', $host)) { $medium = 'organic'; }
+            }
+            $attribution += ['source'=>$source, 'medium'=>$medium, 'campaign'=>$attribution['demandUtmCampaign'] ?? ''];
+        }
         return ['site'=>'OLING','reference'=>$m['submission_id'],'fields'=>['first_name'=>$m['first_name'],'last_name'=>$m['last_name'],'email'=>$m['work_email'],'organization'=>$m['company'],'summary'=>$m['details'],'form_name'=>'contact','received_at'=>$m['created_at']??'','attribution'=>$attribution?CrmStore::json($attribution):'']];
     }
 }

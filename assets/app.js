@@ -1,3 +1,5 @@
+import { CONSENT_KEY, CONSENT_MAX_AGE, readConsent, saveConsent, clearAnalyticsCookies } from './cookie-consent.mjs';
+import { initHomeHero, initHeroTopicEditor } from './home-hero.mjs';
 /* Welcome to your app's main JavaScript file! */
 
 import './vendor/bootstrap-icons/font/bootstrap-icons.css';
@@ -11,6 +13,7 @@ import 'cropperjs/dist/cropper.css';
 import './styles/app.css';
 import './styles/public-secondary.css';
 import './styles/public-leadership.css';
+import { contactReceiptEvent } from './js/contact-receipt.mjs';
 import './styles/public-interior.css';
 import './styles/public-editorial-v3.css';
 import './styles/public-evidence-v4.css';
@@ -22,6 +25,7 @@ import './styles/public-language-switcher.css';
 import './styles/public-editorial.css';
 import './styles/public-tablet-navigation.css';
 import './styles/chat-widget.css';
+import './styles/home-hero-topics.css';
 import './js/chat-widget.js';
 
 // Importez les dépendances
@@ -167,96 +171,7 @@ $(document).ready(function () {
     }
   };
 
-  const initHomeHeroMetierRotator = () => {
-    const rotator = document.querySelector('[data-home-hero-rotator]');
-    const image = document.querySelector('[data-home-hero-image]');
-    const portraitCard = image ? image.closest('.oling-home-hero-card--portrait') : null;
-    if (!rotator || !image || !portraitCard) return;
-
-    const raw = rotator.getAttribute('data-home-hero-metiers') || '[]';
-    let items = [];
-
-    try {
-      items = JSON.parse(raw);
-    } catch (e) {
-      items = [];
-    }
-
-    const text1El = rotator.querySelector('[data-home-hero-text1]');
-    const text2El = rotator.querySelector('[data-home-hero-text2]');
-    let index = 0;
-    let isAnimating = false;
-
-    const fitSignalCard = () => {
-      rotator.classList.remove('is-compact', 'is-tight');
-
-      const overflow = () => rotator.scrollHeight > rotator.clientHeight + 2;
-      if (!overflow()) return;
-
-      rotator.classList.add('is-compact');
-      if (!overflow()) return;
-
-      rotator.classList.add('is-tight');
-    };
-
-    const applyMetier = (item) => {
-      if (!item) return;
-
-      if (typeof item.image === 'string' && item.image.length > 0) {
-        image.src = item.image;
-      }
-
-      if (typeof item.designation === 'string' && item.designation.length > 0) {
-        image.alt = item.designation;
-      }
-
-      if (text1El) {
-        text1El.textContent = typeof item.text1 === 'string' ? item.text1 : '';
-      }
-
-      if (text2El) {
-        text2El.textContent = typeof item.text2 === 'string' ? item.text2 : '';
-      }
-
-      window.requestAnimationFrame(fitSignalCard);
-    };
-
-    const swapMetier = (item) => {
-      if (!item || isAnimating) return;
-      isAnimating = true;
-
-      rotator.classList.add('is-swapping');
-      portraitCard.classList.add('is-swapping');
-
-      window.setTimeout(() => {
-        applyMetier(item);
-        window.requestAnimationFrame(() => {
-          rotator.classList.remove('is-swapping');
-          portraitCard.classList.remove('is-swapping');
-          window.setTimeout(() => {
-            isAnimating = false;
-          }, 420);
-        });
-      }, 220);
-    };
-
-    fitSignalCard();
-
-    window.addEventListener('resize', fitSignalCard);
-
-    if (!Array.isArray(items) || items.length < 2) return;
-
-    const rotationDelay = 3000;
-
-    setInterval(() => {
-      index = (index + 1) % items.length;
-      const nextItem = items[index];
-      const preload = new Image();
-      preload.onload = () => swapMetier(nextItem);
-      preload.onerror = () => swapMetier(nextItem);
-      preload.src = nextItem.image;
-    }, rotationDelay);
-  };
+  const initHomeHeroMetierRotator = () => { initHomeHero(document); initHeroTopicEditor(document); };
 
   const initHomeResourcesNav = () => {
     const track = document.querySelector('[data-home-resources-track]');
@@ -389,15 +304,16 @@ $(document).ready(function () {
 
   // DEMAND ATTRIBUTION
   // =======================================================
-  const analyticsExcluded = document.body?.dataset?.analyticsExcluded === '1';
+  const analyticsExcluded = document.body?.dataset?.analyticsExcluded === '1' || ['localhost', '127.0.0.1', '[::1]', '::1'].includes(window.location.hostname) || window.location.hostname.endsWith('.localhost');
+  const hasAnalyticsConsent = () => !analyticsExcluded && readConsent(document.cookie) === 'all';
   const analyticsCollectUrl = document.body?.dataset?.analyticsCollectUrl || '/analytics/collect';
   const demandAttributionKey = 'oling_demand_attribution';
   const analyticsSessionKey = 'oling_analytics_session';
   const analyticsLastSeenKey = 'oling_analytics_last_seen';
   const analyticsPreviousPathKey = 'oling_analytics_previous_path';
-  const contactSubmissionIdKey = 'oling_contact_submission_id';
   const demandOwnerByPath = {
     '/amoa-si': 'amoa-si',
+    '/pca-pra-continuite-activite': 'pca-pra',
     '/business-apps/erp': 'erp',
     '/crm': 'crm',
     '/gmao': 'gmao',
@@ -410,6 +326,10 @@ $(document).ready(function () {
     '/expertises-audit/conformite-ia-gouvernance-et-ai-act': 'ai-act',
     '/consulting/amoa-ia-pilotage-de-projets-ia-et-agents-metier': 'amoa-ia',
   };
+
+  const qualificationWidget = document.getElementById('oling-chat-widget');
+  const qualificationNeed = qualificationWidget?.dataset.qualificationContext || 'contact';
+  if (qualificationNeed !== 'contact') demandOwnerByPath[window.location.pathname.replace(/\/$/, '')] = qualificationNeed;
 
   const normalizeDemandPath = (path) => path.replace(/\/$/, '') || '/';
 
@@ -462,7 +382,7 @@ $(document).ready(function () {
   const initialDemandContext = currentDemandContext();
 
   const readDemandAttribution = () => {
-    if (analyticsExcluded || localStorage.getItem('oling_cookie_consent') !== 'all') return null;
+    if (!hasAnalyticsConsent()) return null;
     try {
       return JSON.parse(sessionStorage.getItem(demandAttributionKey) || 'null');
     } catch (e) {
@@ -471,7 +391,7 @@ $(document).ready(function () {
   };
 
   const writeDemandAttribution = (changes = {}) => {
-    if (analyticsExcluded || localStorage.getItem('oling_cookie_consent') !== 'all') return null;
+    if (!hasAnalyticsConsent()) return null;
 
     const existing = readDemandAttribution() || {};
     const attribution = {
@@ -491,7 +411,7 @@ $(document).ready(function () {
   };
 
   const trackDemandEvent = (name, parameters = {}) => {
-    if (analyticsExcluded || localStorage.getItem('oling_cookie_consent') !== 'all' || typeof window.gtag !== 'function') return;
+    if (!hasAnalyticsConsent() || typeof window.gtag !== 'function') return;
     window.gtag('event', name, parameters);
   };
 
@@ -500,13 +420,11 @@ $(document).ready(function () {
     return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
   };
 
-  const ensureContactSubmissionId = () => {
-    let submissionId = sessionStorage.getItem(contactSubmissionIdKey);
-    if (!submissionId) {
-      submissionId = randomAnalyticsId();
-      sessionStorage.setItem(contactSubmissionIdKey, submissionId);
-    }
-    return submissionId;
+  const randomContactSubmissionId = () => {
+    if (window.crypto?.randomUUID) return window.crypto.randomUUID().replace(/-/g, '');
+    const bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
   };
 
   const analyticsEventContext = (parameters = {}) => {
@@ -527,7 +445,7 @@ $(document).ready(function () {
   };
 
   const analyticsSessionId = () => {
-    if (analyticsExcluded || localStorage.getItem('oling_cookie_consent') !== 'all') return null;
+    if (!hasAnalyticsConsent()) return null;
     const now = Date.now();
     const lastSeen = Number(sessionStorage.getItem(analyticsLastSeenKey) || 0);
     let sessionId = sessionStorage.getItem(analyticsSessionKey);
@@ -540,13 +458,13 @@ $(document).ready(function () {
   };
 
   const collectAnalyticsEvent = (eventName, parameters = {}) => {
-    if (analyticsExcluded || localStorage.getItem('oling_cookie_consent') !== 'all') return;
+    if (!hasAnalyticsConsent()) return;
     const sessionId = analyticsSessionId();
     if (!sessionId) return;
     const attribution = demandAttributionForForm();
     const payload = {
       eventName,
-      eventId: parameters.eventId || randomAnalyticsId(),
+      eventId: parameters.event_id || parameters.eventId || randomAnalyticsId(),
       sessionId,
       pagePath: parameters.pagePath || parameters.page_path || window.location.pathname,
       previousPagePath: parameters.previousPagePath || parameters.previous_page_path || sessionStorage.getItem(analyticsPreviousPathKey) || '',
@@ -575,6 +493,7 @@ $(document).ready(function () {
   window.olingAnalytics = {
     sessionId: analyticsSessionId,
     attribution: demandAttributionForForm,
+    hasConsent: hasAnalyticsConsent,
   };
 
   const demandCtaLocation = (link) => {
@@ -586,12 +505,17 @@ $(document).ready(function () {
     return 'body';
   };
 
-  const demandAttributionForForm = () => {
+  function demandAttributionForForm() {
+    if (!hasAnalyticsConsent()) return {};
     const stored = readDemandAttribution();
-    return stored || {
+    const attribution = stored || {
       ...initialDemandContext,
       firstLandingPage: initialDemandContext.landingPage,
     };
+    if (qualificationNeed !== 'contact') {
+      return { ...attribution, ctaSource: qualificationNeed, landingPage: qualificationWidget.dataset.sourcePath };
+    }
+    return attribution;
   };
 
   const populateDemandFields = () => {
@@ -609,7 +533,6 @@ $(document).ready(function () {
       demandUtmMedium: attribution.utmMedium,
       demandUtmCampaign: attribution.utmCampaign,
       analyticsSessionId: analyticsSessionId() || '',
-      submissionId: ensureContactSubmissionId(),
     };
 
     Object.entries(values).forEach(([name, value]) => {
@@ -629,7 +552,7 @@ $(document).ready(function () {
           if (url.origin === window.location.origin && normalizeDemandPath(url.pathname) === '/contact') {
             link.dataset.demandCta = owner;
             link.addEventListener('click', () => {
-              writeDemandAttribution({ ctaSource: owner });
+              writeDemandAttribution({ ctaSource: owner, landingPage: normalizeDemandPath(window.location.pathname) });
               trackCommercialEvent('cta_click', {
                 demand_cluster: owner,
                 demand_source: demandAttributionForForm().source,
@@ -682,7 +605,7 @@ $(document).ready(function () {
       if (!sessionId || sessionStorage.getItem('oling_contact_form_started') === sessionId) return;
       sessionStorage.setItem('oling_contact_form_started', sessionId);
       trackCommercialEvent('form_started', {
-        eventId: `form_started:${sessionId}`,
+        event_id: `form_started:${sessionId}`,
         conversion_channel: 'form',
         demand_cluster: demandAttributionForForm().ctaSource || 'contact',
         request_type: 'commercial_request',
@@ -692,7 +615,9 @@ $(document).ready(function () {
 
   // COOKIE CONSENT
   // =======================================================
-  const consentKey = 'oling_cookie_consent';
+  const consentKey = CONSENT_KEY;
+  // Remove the old, undated copy; the expiring cookie is the sole authority.
+  try { localStorage.removeItem(consentKey); } catch (e) { /* Storage may be blocked. */ }
   const consentAll = 'all';
   const consentMinimal = 'minimal';
   const defaultConsent = {
@@ -704,14 +629,8 @@ $(document).ready(function () {
     security_storage: 'granted',
   };
 
-  const setConsentCookie = (value) => {
-    const maxAge = 60 * 60 * 24 * 180;
-    const secure = window.location.protocol === 'https:' ? '; secure' : '';
-    document.cookie = `${consentKey}=${value}; path=/; max-age=${maxAge}; samesite=lax${secure}`;
-  };
-
   const initConsentMode = () => {
-    if (analyticsExcluded) return;
+    if (!hasAnalyticsConsent()) return;
     if (window.__olingConsentModeReady) return;
     const gaId = document.body?.dataset?.gaId;
     if (!gaId) return;
@@ -720,14 +639,16 @@ $(document).ready(function () {
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { window.dataLayer.push(arguments); };
 
-    // Consent Mode v2 defaults to denied until user action.
+    // Basic mode: the library is loaded only after a valid explicit choice.
     window.gtag('consent', 'default', {
       ...defaultConsent,
-      wait_for_update: 500,
+      analytics_storage: 'granted',
     });
     window.gtag('js', new Date());
     window.gtag('config', gaId, {
       anonymize_ip: true,
+      cookie_expires: CONSENT_MAX_AGE,
+      cookie_update: false,
       page_location: `${window.location.origin}${window.location.pathname}`,
       page_referrer: safeReferrer(),
       allow_google_signals: false,
@@ -740,54 +661,66 @@ $(document).ready(function () {
     document.head.appendChild(script);
   };
 
-  const updateConsentMode = (value) => {
-    if (typeof window.gtag !== 'function') return;
-
-    if (value === consentAll) {
-      window.gtag('consent', 'update', {
-        ...defaultConsent,
-        analytics_storage: 'granted',
-      });
-      return;
+  const consentChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('oling-consent') : null;
+  let consentOpener = null;
+  let appliedConsent = null;
+  const reopenKey = 'oling_cookie_preferences_reopen';
+  let reopenPreferences = false;
+  try {
+    reopenPreferences = sessionStorage.getItem(reopenKey) === '1';
+    sessionStorage.removeItem(reopenKey);
+  } catch (e) { /* Preferences remain available from the footer. */ }
+  const restoreConsentFocus = () => {
+    const target = consentOpener || document.querySelector('main');
+    if (target) {
+      if (!target.hasAttribute('tabindex') && target.tagName === 'MAIN') target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
     }
-
-    window.gtag('consent', 'update', {
-      ...defaultConsent,
-      analytics_storage: 'denied',
+    consentOpener = null;
+  };
+  const clearAudienceStorage = () => {
+    [demandAttributionKey, analyticsSessionKey, analyticsLastSeenKey, analyticsPreviousPathKey, 'oling_confirmed_contact_receipts'].forEach(key => {
+      try { sessionStorage.removeItem(key); } catch (e) { /* Fail closed. */ }
     });
+    clearAnalyticsCookies();
   };
 
-  const applyConsent = (value, persist = true) => {
-    document.body.dataset.cookieConsent = value;
+  const applyConsent = (value, persist = true, keepOpen = false) => {
     if (persist) {
-      localStorage.setItem(consentKey, value);
-      setConsentCookie(value);
+      saveConsent(value);
+      consentChannel?.postMessage('changed');
     }
-    const banner = document.getElementById('cookie-banner');
+    const validConsent = readConsent(document.cookie);
+    const previousConsent = appliedConsent;
+    appliedConsent = validConsent;
+    document.body.dataset.cookieConsent = validConsent || 'pending';
+    const gaId = document.body?.dataset?.gaId;
+    const accepted = validConsent === consentAll && !analyticsExcluded;
+    if (gaId) window[`ga-disable-${gaId}`] = !accepted;
     if (banner) {
-      banner.classList.remove('is-visible');
-      banner.classList.remove('is-details-open');
+      banner.classList.toggle('is-visible', keepOpen || !validConsent);
+      banner.classList.toggle('is-details-open', keepOpen);
+      banner.querySelector('.js-cookie-details')?.setAttribute('aria-expanded', String(keepOpen));
     }
-    if (value === consentAll) {
+    if (accepted) {
       initConsentMode();
-    }
-    updateConsentMode(value);
-    if (value === consentAll) {
-      writeDemandAttribution();
-      collectAnalyticsEvent('page_view', { previousPagePath: sessionStorage.getItem(analyticsPreviousPathKey) || '' });
-      sessionStorage.setItem(analyticsPreviousPathKey, normalizeDemandPath(window.location.pathname));
+      if (previousConsent !== consentAll) {
+        writeDemandAttribution();
+        collectAnalyticsEvent('page_view', { previousPagePath: sessionStorage.getItem(analyticsPreviousPathKey) || '' });
+        sessionStorage.setItem(analyticsPreviousPathKey, normalizeDemandPath(window.location.pathname));
+      }
     } else {
-      sessionStorage.removeItem(demandAttributionKey);
-      sessionStorage.removeItem(analyticsSessionKey);
-      sessionStorage.removeItem(analyticsLastSeenKey);
-      sessionStorage.removeItem(analyticsPreviousPathKey);
+      clearAudienceStorage();
     }
-  };
-
-  const setAnalyticsCheckbox = (value) => {
-    const checkbox = document.querySelector('.js-cookie-analytics');
-    if (checkbox) {
-      checkbox.checked = value;
+    populateDemandFields();
+    syncCookieBannerState();
+    if (persist && validConsent && !keepOpen) restoreConsentFocus();
+    // Unload Google after withdrawal, keeping the preferences panel open when requested.
+    if (!accepted && window.__olingConsentModeReady) {
+      if (keepOpen) {
+        try { sessionStorage.setItem(reopenKey, '1'); } catch (e) { /* Fail closed. */ }
+      }
+      window.location.reload();
     }
   };
 
@@ -807,37 +740,46 @@ $(document).ready(function () {
     document.body.style.setProperty('--oling-cookie-banner-offset', `${offset}px`);
   };
 
+  const closeCookiePreferences = () => {
+    if (!readConsent(document.cookie)) {
+      applyConsent(consentMinimal);
+      return;
+    }
+    banner?.classList.remove('is-visible', 'is-details-open');
+    banner?.querySelector('.js-cookie-details')?.setAttribute('aria-expanded', 'false');
+    syncCookieBannerState();
+    restoreConsentFocus();
+  };
+
   const bindCookieActions = () => {
     if (!banner) return;
     const acceptBtn = banner.querySelector('.js-cookie-accept');
     const refuseBtn = banner.querySelector('.js-cookie-refuse');
     const detailsBtn = banner.querySelector('.js-cookie-details');
-    const saveBtn = banner.querySelector('.js-cookie-save');
+    const closeBtns = banner.querySelectorAll('.js-cookie-close');
     if (acceptBtn) {
       acceptBtn.addEventListener('click', () => {
-        setAnalyticsCheckbox(true);
         applyConsent(consentAll);
       });
     }
     if (refuseBtn) {
       refuseBtn.addEventListener('click', () => {
-        setAnalyticsCheckbox(false);
         applyConsent(consentMinimal);
       });
     }
     if (detailsBtn) {
       detailsBtn.addEventListener('click', () => {
-        banner.classList.toggle('is-details-open');
+        banner.classList.add('is-details-open');
+        detailsBtn.setAttribute('aria-expanded', 'true');
         syncCookieBannerState();
       });
     }
-    if (saveBtn) {
-      saveBtn.addEventListener('click', () => {
-        const checkbox = banner.querySelector('.js-cookie-analytics');
-        const value = checkbox && checkbox.checked ? consentAll : consentMinimal;
-        applyConsent(value);
+    closeBtns.forEach(button => button.addEventListener('click', closeCookiePreferences));
+    banner.querySelectorAll('[data-cookie-group]').forEach(button => {
+      button.addEventListener('click', () => {
+        applyConsent(button.dataset.cookieGroup === 'enable' ? consentAll : consentMinimal, true, true);
       });
-    }
+    });
   };
 
   bindCookieActions();
@@ -851,15 +793,27 @@ $(document).ready(function () {
 
   window.addEventListener('resize', syncCookieBannerState);
 
-  const existingConsent = localStorage.getItem(consentKey);
-  if (existingConsent === consentAll || existingConsent === consentMinimal) {
-    setAnalyticsCheckbox(existingConsent === consentAll);
-    applyConsent(existingConsent, false);
-  } else if (banner) {
-    setAnalyticsCheckbox(false);
-    banner.classList.add('is-visible');
-    syncCookieBannerState();
-  }
+  const existingConsent = readConsent(document.cookie);
+  applyConsent(existingConsent, false, reopenPreferences);
+  reopenPreferences = false;
+
+  // Also enforce expiry and choices made in another tab on long-lived pages.
+  const refreshConsent = () => {
+    const current = readConsent(document.cookie);
+    if (current !== appliedConsent) {
+      applyConsent(current, false, banner?.classList.contains('is-details-open'));
+    }
+  };
+  consentChannel?.addEventListener('message', refreshConsent);
+  window.addEventListener('focus', refreshConsent);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshConsent(); });
+  window.setInterval(refreshConsent, 5000);
+  banner?.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeCookiePreferences();
+    }
+  });
 
   initDemandTracking();
 
@@ -882,20 +836,22 @@ $(document).ready(function () {
         const parameters = detail.parameters || {};
         trackCommercialEvent(mapped, {
           ...analyticsEventContext(parameters),
-          eventId: parameters.eventId || `${mapped}:${analyticsSessionId()}`,
+          ...(parameters.event_id || parameters.eventId ? { event_id: parameters.event_id || parameters.eventId } : {}),
         });
       }
     });
   }
 
   document.querySelectorAll('.js-cookie-manage').forEach((button) => {
-    button.addEventListener('click', () => {
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
       if (!banner) return;
-      const currentConsent = localStorage.getItem(consentKey);
-      setAnalyticsCheckbox(currentConsent === consentAll);
+      consentOpener = button;
       banner.classList.add('is-visible', 'is-details-open');
       syncCookieBannerState();
-      banner.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      banner.querySelector('.js-cookie-details')?.setAttribute('aria-expanded', 'true');
+      banner.scrollTop = 0;
+      banner.focus({ preventScroll: true });
     });
   });
 
@@ -1634,6 +1590,11 @@ $(document).ready(function () {
        // email
   // =======================================================
 
+  let confirmedContactReceipts = new Set();
+  try {
+    const storedReceipts = hasAnalyticsConsent() ? JSON.parse(sessionStorage.getItem('oling_confirmed_contact_receipts') || '[]') : [];
+    if (Array.isArray(storedReceipts)) confirmedContactReceipts = new Set(storedReceipts);
+  } catch (_) { /* Unavailable analytics storage must not block a contact. */ }
   $('#contact-form').on('submit', function (event) {
     event.preventDefault();
     const $form = $('#contact-form');
@@ -1649,30 +1610,42 @@ $(document).ready(function () {
     $loading.removeClass('d-none').addClass('d-flex');
     $button.prop('disabled', true);
 
+    let $submissionId = $form.find('input[name="contactSubmissionId"]');
+    if (!$submissionId.length) {
+        $submissionId = $('<input>', { type: 'hidden', name: 'contactSubmissionId' }).appendTo($form);
+    }
+    if (!$submissionId.val()) $submissionId.val(randomContactSubmissionId());
+
     $.ajax({
         url: '/send-email',
         type: 'POST',
         data: $form.serialize(),
         success: function (response) {
             if (response.success) {
-                trackCommercialEvent('contact_confirmed', {
-	                  eventId: `contact_confirmed:${response.submission_id}`,
+                const receiptEvent = contactReceiptEvent(response, confirmedContactReceipts, analyticsExcluded, hasAnalyticsConsent());
+                if (receiptEvent) {
+                  try { sessionStorage.setItem('oling_confirmed_contact_receipts', JSON.stringify([...confirmedContactReceipts].slice(-100))); } catch (_) {}
+                  trackCommercialEvent(receiptEvent.name, {
+                      event_id: receiptEvent.event_id,
+                      submission_id: receiptEvent.submission_id,
+                      notification_status: receiptEvent.notification_status,
 	                  demand_source: demandAttribution.source,
 	                  demand_cluster: demandAttribution.ctaSource || 'contact-page',
 	                  landing_page: demandAttribution.landingPage,
-	                  conversion_channel: 'form',
-	                  request_type: 'commercial_request',
-	                  page_path: normalizeDemandPath(window.location.pathname),
-                });
+                      conversion_channel: 'form',
+                      request_type: 'commercial_request',
+                      page_path: normalizeDemandPath(window.location.pathname),
+                  });
+                }
                 if (response.crm_status === 'delivered') {
                   trackCommercialEvent('crm_lead_transmitted', {
-                    eventId: `crm_lead_transmitted:${response.submission_id}`,
+                    event_id: `crm_${response.submission_id}`,
                     demand_cluster: demandAttribution.ctaSource || 'contact-page',
                     conversion_channel: 'crm',
                     request_type: 'commercial_request',
                   });
                 }
-                sessionStorage.removeItem(contactSubmissionIdKey);
+                $success.find('p').text(response.message);
                 $form.addClass('d-none');
                 $success.removeClass('d-none');
                 $form[0].reset();

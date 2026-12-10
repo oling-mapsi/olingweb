@@ -3,6 +3,9 @@
 namespace App\Controller;
 
 use App\Entity\Messagerie;
+use App\Repository\MessagerieRepository;
+use App\Service\Analytics\AnalyticsConversionAttributionService;
+use App\Service\Analytics\CookieConsent;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\HttpFoundation\Request;
@@ -16,8 +19,6 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
-use App\Service\Analytics\AnalyticsConversionAttributionService;
-
 class ContactController extends AbstractController
 {
     #[Route('/send-email', name: 'send_mail', methods: ['POST'])]
@@ -28,7 +29,8 @@ class ContactController extends AbstractController
         MailerInterface $mailer,
         CsrfTokenManagerInterface $csrfTokenManager,
         RateLimiterFactory $contactFormLimiter,
-        AnalyticsConversionAttributionService $attributionService
+        AnalyticsConversionAttributionService $attributionService,
+        MessagerieRepository $messages
     ): JsonResponse {
         $csrfToken = (string) $request->request->get('_token', '');
         if (!$csrfTokenManager->isTokenValid(new CsrfToken('contact_form', $csrfToken))) {
@@ -52,6 +54,14 @@ class ContactController extends AbstractController
                 'success' => false,
                 'message' => 'Trop de demandes ont été envoyées. Merci de réessayer dans quelques minutes.',
             ], Response::HTTP_TOO_MANY_REQUESTS);
+        }
+
+        $submissionId = $this->demandValue($request, 'submissionId', 64);
+        if (!preg_match('/^[a-zA-Z0-9._:-]{16,64}$/', $submissionId)) {
+            return $this->json([
+                'success' => false,
+                'message' => 'La demande n’a pas pu être identifiée. Merci de recharger la page et de réessayer.',
+            ], Response::HTTP_BAD_REQUEST);
         }
 
         [$firstName, $firstNameTooLong] = $this->singleLineValue($request, 'contactFirstName', 100);
@@ -98,44 +108,52 @@ class ContactController extends AbstractController
             ]);
         }
 
-        // Créer l'entité Messagerie si tout est correct
-        $message = new Messagerie();
-        $message->setFirstName($firstName);
-        $message->setLastName($lastName);
-        $message->setCompany($company);
-        $message->setWorkEmail($workEmail);
-        $message->setDetails($details);
-        $message->setConsentAt(new \DateTimeImmutable());
+        $message = $messages->findOneBy(['submissionId' => $submissionId]);
+        $isNew = $message === null;
+        if ($isNew) {
+            $message = (new Messagerie())
+                ->setSubmissionId($submissionId)
+                ->setFirstName($firstName)
+                ->setLastName($lastName)
+                ->setCompany($company)
+                ->setWorkEmail($workEmail)
+                ->setDetails($details)
+                ->setConsentAt(new \DateTimeImmutable());
+        }
 
         // Vérifier si l'entité Messagerie est valide
         $validationErrors = $validator->validate($message);
         if (count($validationErrors) === 0) {
-            // Enregistrer le message dans la base de données
-            $entityManager->persist($message);
-            $entityManager->flush();
+            if ($isNew) {
+                $entityManager->persist($message);
+                $entityManager->flush();
+            }
 
-            // Envoyer un email via Office 365
             try {
-                $email = (new Email())
-                    ->from('florestan.rouet@oling.fr')
-                    ->to('florestan.rouet@oling.fr')
-                    ->replyTo($workEmail)
-                    ->subject('Nouveau message — Formulaire contact OLING')
-                    ->text(
-                        "Prénom: {$firstName}\n" .
-                        "Nom: {$lastName}\n" .
-                        "Société: {$company}\n" .
-                        "Email: {$workEmail}\n\n" .
-                        "Message:\n{$details}\n\n" .
-                        "Attribution de la demande:\n" .
-                        implode("\n", array_map(
-                            static fn (string $label, string $value): string => "{$label}: ".($value !== '' ? $value : 'non disponible'),
-                            array_keys($demand),
-                            array_values($demand)
-                        )) . "\n"
-                    );
+                if ($message->getEmailSentAt() === null) {
+                    $email = (new Email())
+                        ->from('florestan.rouet@oling.fr')
+                        ->to('florestan.rouet@oling.fr')
+                        ->replyTo((string) $message->getWorkEmail())
+                        ->subject('Nouveau message — Formulaire contact OLING')
+                        ->text(
+                            "Prénom: {$message->getFirstName()}\n" .
+                            "Nom: {$message->getLastName()}\n" .
+                            "Société: {$message->getCompany()}\n" .
+                            "Email: {$message->getWorkEmail()}\n\n" .
+                            "Message:\n{$message->getDetails()}\n\n" .
+                            "Attribution de la demande:\n" .
+                            implode("\n", array_map(
+                                static fn (string $label, string $value): string => "{$label}: ".($value !== '' ? $value : 'non disponible'),
+                                array_keys($demand),
+                                array_values($demand)
+                            )) . "\n"
+                        );
 
-                $mailer->send($email);
+                    $mailer->send($email);
+                    $message->setEmailSentAt(new \DateTimeImmutable());
+                    $entityManager->flush();
+                }
             } catch (TransportExceptionInterface $e) {
                 return new JsonResponse([
                     'success' => false,
@@ -145,14 +163,16 @@ class ContactController extends AbstractController
 
             $attributionService->attribute(
                 'contact',
-                (string) $message->getId(),
-                $request->request->get('analyticsSessionId'),
-                $request->getPathInfo(),
+                $submissionId,
+                CookieConsent::allowsAnalytics($request) ? $request->request->get('analyticsSessionId') : null,
+                $this->demandValue($request, 'demandConversionPage', 255) ?: '/contact',
                 new \DateTimeImmutable()
             );
 
             return new JsonResponse([
                 'success' => true,
+                'persisted' => true,
+                'submission_id' => $submissionId,
                 'message' => 'Votre message a été envoyé avec succès.',
             ]);
         } else {

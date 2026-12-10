@@ -14,13 +14,30 @@ class AnalyticsCollector
         'cta_click',
         'phone_click',
         'email_click',
+        'form_started',
         'contact_confirmed',
         'chat_opened',
         'chat_first_message',
         'chat_lead_confirmed',
         'erp_questionnaire_confirmed',
         'resource_download',
+        'diagnostic_started',
         'diagnostic_completed',
+        'appointment_requested',
+        'crm_lead_transmitted',
+    ];
+
+    private const CONTEXT_KEYS = [
+        'conversion_channel',
+        'demand_cluster',
+        'cta_location',
+        'request_type',
+        'primary_need',
+        'commercial_intent',
+        'practice',
+        'offer',
+        'sector',
+        'territory',
     ];
 
     public function __construct(
@@ -36,7 +53,7 @@ class AnalyticsCollector
      */
     public function collect(array $payload, Request $request): bool
     {
-        if ($this->exclusionService->isExcluded($request) || $this->isInternalPath($request->getPathInfo()) || $this->isBot($request)) {
+        if (!CookieConsent::allowsAnalytics($request) || $this->exclusionService->isExcluded($request) || $this->isInternalPath($request->getPathInfo()) || $this->isBot($request)) {
             return false;
         }
 
@@ -59,7 +76,8 @@ class AnalyticsCollector
             ->setUtmSource($utmSource)
             ->setUtmMedium($this->cleanNullable($payload['utmMedium'] ?? null, 100))
             ->setUtmCampaign($this->cleanNullable($payload['utmCampaign'] ?? null, 150))
-            ->setLocale($this->cleanNullable($payload['locale'] ?? null, 16));
+            ->setLocale($this->cleanNullable($payload['locale'] ?? null, 16))
+            ->setEventContext($this->cleanContext($payload['context'] ?? null));
 
         $this->entityManager->persist($event);
         try {
@@ -103,6 +121,28 @@ class AnalyticsCollector
             return null;
         }
         return mb_substr($value, 0, $max);
+    }
+
+    /** @return array<string, string> */
+    private function cleanContext(mixed $context): array
+    {
+        if (!is_array($context)) {
+            return [];
+        }
+
+        $clean = [];
+        foreach (self::CONTEXT_KEYS as $key) {
+            $value = $context[$key] ?? null;
+            if (!is_scalar($value)) {
+                continue;
+            }
+            $value = mb_substr(trim((string) $value), 0, 100);
+            if ($value !== '' && preg_match('/^[a-zA-Z0-9._:\/-]+$/', $value)) {
+                $clean[$key] = $value;
+            }
+        }
+
+        return $clean;
     }
 
     private function isBot(Request $request): bool

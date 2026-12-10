@@ -4,6 +4,7 @@ namespace App\Tests;
 
 use App\Service\Analytics\AnalyticsPathNormalizer;
 use App\Service\Analytics\AnalyticsSourceClassifier;
+use App\Service\Analytics\AnalyticsCollector;
 use App\Service\Analytics\AnalyticsDashboardService;
 use App\Service\Analytics\AnalyticsConversionAttributionService;
 use App\Service\Analytics\Ga4DataApiClient;
@@ -68,7 +69,12 @@ class AnalyticsTrackingTest extends TestCase
             ['phone_click', $from, $to, 0],
             ['email_click', $from, $to, 0],
             ['resource_download', $from, $to, 0],
+            ['form_started', $from, $to, 0],
+            ['diagnostic_started', $from, $to, 0],
+            ['diagnostic_completed', $from, $to, 0],
+            ['crm_lead_transmitted', $from, $to, 0],
         ]);
+        $events->method('commercialConversions')->willReturn([]);
         $events->method('countEventsIn')->willReturn(0);
         $events->method('topPages')->willReturn([['page' => '/', 'views' => 1, 'sessions' => 1]]);
         $events->method('sources')->willReturn([]);
@@ -143,6 +149,45 @@ class AnalyticsTrackingTest extends TestCase
         self::assertSame('/contact', $persisted->getConversionPage());
         self::assertSame('linkedin', $persisted->getSource());
         self::assertSame(['/entry', '/contact'], $persisted->getVisitedPages());
+    }
+
+    public function testCollectorRequiresConsentAndDropsFreeTextContext(): void
+    {
+        $persisted = null;
+        $entityManager = $this->createMock(EntityManagerInterface::class);
+        $entityManager->expects(self::once())->method('persist')->willReturnCallback(static function (AnalyticsEvent $event) use (&$persisted): void {
+            $persisted = $event;
+        });
+        $entityManager->expects(self::once())->method('flush');
+        $collector = new AnalyticsCollector(
+            $entityManager,
+            new AnalyticsSourceClassifier(),
+            new AnalyticsPathNormalizer(),
+            new InternalAnalyticsExclusionService('test-secret')
+        );
+        $request = Request::create('/analytics/collect', 'POST');
+        self::assertFalse($collector->collect([
+            'eventName' => 'form_started',
+            'eventId' => 'event-without-consent',
+            'sessionId' => 'session-1',
+        ], $request));
+
+        $request->cookies->set('oling_cookie_consent', 'all');
+        self::assertTrue($collector->collect([
+            'eventName' => 'form_started',
+            'eventId' => 'event-with-consent',
+            'sessionId' => 'session-1',
+            'pagePath' => '/contact?private=value',
+            'context' => [
+                'demand_cluster' => 'erp',
+                'sector' => 'Jean Dupont & ACME',
+                'email' => 'person@example.test',
+            ],
+        ], $request));
+
+        self::assertInstanceOf(AnalyticsEvent::class, $persisted);
+        self::assertSame('/contact', $persisted->getPagePath());
+        self::assertSame(['demand_cluster' => 'erp'], $persisted->getEventContext());
     }
 
     public function testGa4ClientRunsReportWithServiceAccount(): void

@@ -49,6 +49,16 @@ const sourceLabel = (url) => {
 
 const formatMessageContent = (value) => escapeHtml(value).replace(/\n/g, '<br>');
 
+const safeReferrer = () => {
+  if (!document.referrer) return null;
+  try {
+    const url = new URL(document.referrer);
+    return `${url.origin}${url.pathname}`;
+  } catch (error) {
+    return null;
+  }
+};
+
 const analyticsEventMap = {
   open_lead_form: 'lead_form_opened',
   start_diagnostic: 'diagnostic_started',
@@ -309,6 +319,8 @@ const initChatWidget = () => {
     scrollMode: 'bottom',
     lastFailedContent: '',
     firstQuestionTracked: false,
+    leadFormStartedTracked: false,
+    diagnosticStartedTracked: false,
     lastProjectContext: '',
   };
 
@@ -360,7 +372,6 @@ const initChatWidget = () => {
     if (open) {
       if (!wasOpen) {
         trackChatEvent('opened');
-        trackChatEvent('chat_opened');
       }
       updateViewportHeight();
       focusMessageInput();
@@ -659,8 +670,8 @@ const initChatWidget = () => {
       method: 'POST',
       body: JSON.stringify({
         sourcePath: window.location.pathname,
-        sourceUrl: window.location.href,
-        referrer: document.referrer || null,
+        sourceUrl: `${window.location.origin}${window.location.pathname}`,
+        referrer: safeReferrer(),
         locale: document.documentElement.lang || 'fr',
         analyticsSessionId: window.olingAnalytics?.sessionId?.() || null,
       }),
@@ -770,9 +781,17 @@ const initChatWidget = () => {
     prefillLeadDescription(true);
     setLeadVisible(true);
     setSummary(CHAT_I18N.leadOffer || 'Vérifiez la fiche projet, ajoutez vos coordonnées manquantes puis validez l’envoi.', 'info');
-    trackChatEvent('cta_clicked', { primaryNeed: state.conversation.qualification?.primary_need, commercialIntent: state.conversation.qualification?.commercial_intent });
-    trackChatEvent('form_opened');
-    trackChatEvent('lead_form_opened');
+    const tracking = {
+      primaryNeed: state.conversation.qualification?.primary_need,
+      commercialIntent: state.conversation.qualification?.commercial_intent,
+      conversionChannel: 'chatbot',
+      requestType: 'commercial_request',
+    };
+    trackChatEvent('cta_clicked', tracking);
+    if (!state.leadFormStartedTracked) {
+      state.leadFormStartedTracked = true;
+      trackChatEvent('lead_form_opened', tracking);
+    }
     root.querySelector('input[name="chatFullName"]')?.focus({ preventScroll: true });
     scrollMessagesToBottom();
   };
@@ -890,6 +909,14 @@ const initChatWidget = () => {
 
   const openErpQuestionnaire = async () => {
     if (state.loading) return;
+    if (!state.diagnosticStartedTracked) {
+      state.diagnosticStartedTracked = true;
+      trackChatEvent('diagnostic_started', {
+        demandCluster: 'erp',
+        conversionChannel: 'questionnaire',
+        requestType: 'diagnostic',
+      });
+    }
     setOpen(true);
     setError('');
     setLoading(true, CHAT_I18N.loadingOpenErp || 'Ouverture du questionnaire ERP...');
@@ -913,7 +940,9 @@ const initChatWidget = () => {
         conversionPage: window.location.pathname,
       }),
     });
-    trackChatEvent('erp_questionnaire_confirmed');
+    const tracking = { demandCluster: 'erp', conversionChannel: 'questionnaire', requestType: 'diagnostic' };
+    trackChatEvent('erp_questionnaire_confirmed', tracking);
+    trackChatEvent('diagnostic_completed', tracking);
     renderConversation(payload.conversation);
     renderErpResult(payload.summary || {}, payload.pdfUrl || '');
     setSummary(payload.message || (CHAT_I18N.erpSent || 'Qualification ERP transmise.'), 'success');
@@ -977,8 +1006,16 @@ const initChatWidget = () => {
       body: JSON.stringify(payload),
     });
 
-    trackChatEvent('lead_confirmed');
-    trackChatEvent('lead_submission_confirmed');
+    const tracking = {
+      primaryNeed: state.conversation?.qualification?.primary_need,
+      commercialIntent: state.conversation?.qualification?.commercial_intent,
+      conversionChannel: 'chatbot',
+      requestType: 'commercial_request',
+    };
+    trackChatEvent('lead_confirmed', tracking);
+    if (response.crm_status === 'delivered') {
+      trackChatEvent('crm_lead_transmitted', { ...tracking, conversionChannel: 'crm' });
+    }
     renderConversation(response.conversation);
     setError('');
   };
@@ -992,7 +1029,6 @@ const initChatWidget = () => {
       await ensureConversation();
       prefillLeadDescription();
       trackChatEvent('form_opened');
-      trackChatEvent('chat_opened');
     } catch (error) {
       setError(error.message || (CHAT_I18N.openChatError || 'Impossible d’ouvrir le chat.'));
     } finally {
